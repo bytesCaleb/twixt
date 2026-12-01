@@ -196,8 +196,16 @@ final class Page:NSView {
             openLink("translate?text=confirm")
             step="word"
         } else if production {
+            // The shortcut set in Settings, or the standard ⌃⌥S.
+            var code=1, mods=Int(NSEvent.ModifierFlags([.control,.option]).rawValue)
+            if let data=CFPreferencesCopyAppValue("ScreenshotShortcut" as CFString,"io.github.bytescaleb.twixt" as CFString) as? Data,
+               let saved=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],
+               let c=saved["keyCode"] as? Int,let m=saved["modifiers"] as? Int { code=c;mods=m }
+            let flags=NSEvent.ModifierFlags(rawValue:UInt(mods))
+            let held=[(NSEvent.ModifierFlags.control,"control down"),(.option,"option down"),(.shift,"shift down"),(.command,"command down")]
+                .filter{flags.contains($0.0)}.map(\.1)
             let p=Process();p.executableURL=URL(fileURLWithPath:"/usr/bin/osascript")
-            p.arguments=["-e","tell application \"System Events\" to key code 1 using {control down, option down}"];try? p.run()
+            p.arguments=["-e","tell application \"System Events\" to key code \(code)"+(held.isEmpty ? "" : " using {"+held.joined(separator:", ")+"}")];try? p.run()
         } else {
             board.clearContents();board.setString("sentinel",forType:.string)
             let meta:[String:Any]=["pid":ProcessInfo.processInfo.processIdentifier,"time":Date().timeIntervalSince1970,"auto":scenario=="auto",
@@ -771,7 +779,7 @@ final class Page:NSView {
                 log("PASS installed shortcut opens SnipSnap");step="closed";key(53)
             } else if step=="picker" && Date().timeIntervalSince(started)>5 {
                 // A first install has not been allowed to record the screen yet; macOS asks the user.
-                log("NOTE the screenshot shortcut is waiting for Screen Recording permission");step="closed";key(53)
+                log("NOTE the screenshot shortcut opened no picker in 5 seconds; Screen Recording may not be allowed yet");step="closed";key(53)
             } else if step=="closed" && window("框选",app.processIdentifier)==nil {
                 log("PASS Esc closes the installed picker")
                 step="settings";NSWorkspace.shared.open(URL(string:"twixt://settings")!)
