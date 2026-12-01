@@ -1,0 +1,139 @@
+# Twixt changes
+
+## 1.6 (2026-12-01)
+
+- Transpose is now Twixt, since another Mac translation app already has that name. The app is
+  ~/Applications/Twixt.app, its identifier io.github.bytescaleb.twixt and its links twixt://. As a new app,
+  it needs Accessibility and Screen & System Audio Recording turned on again.
+- DeepL keys, the language pair, History and the signing certificate are kept together in
+  ~/Library/Application Support/Twixt; the folder is readable only by its user.
+- twixt://translate?copy=1 copies only the translation of the clipboard's own text. A link's text is shown and
+  never copied, so a web page can no longer put text of its choosing on the clipboard.
+- The clipboard is put back in every case where Twixt pressed Command-C or pasted for you: also when the check
+  of a selected draft failed, when you moved to another window while a selection was read, when the WeChat
+  draft changed meanwhile, and when writing to the clipboard failed.
+- SnipSnap's app shell, update check, input translation and screenshot history are no longer built in.
+- Restore Original leaves a line in ~/Library/Logs/Twixt.log, as a translation does: done, or why not.
+- The source is laid out for sharing: Twixt/, scripts/, tests/, an MIT license, and no personal names.
+
+Versions before 1.6 were called Transpose.
+
+## 1.5.4 (2026-12-01)
+
+- An installer for anyone: install.sh checks the Mac (macOS 14 or later, Apple's Command Line Tools), fetches
+  the source when run straight from the web, builds Transpose, signs it, puts it in ~/Applications and starts
+  it; the first time it opens the two privacy pages Transpose needs. Run again, it updates in place.
+  install.sh --check says what is installed and how it is signed; uninstall.sh removes Transpose, and with
+  --all its DeepL keys and signing certificate too.
+- Every Mac signs Transpose with a certificate of its own, made by the installer and trusted for code signing
+  for that user after one password dialog, so its permissions survive updates without an Apple developer
+  account. If the dialog is declined, Transpose is signed ad hoc and still works; macOS then asks for its
+  permissions again after each update. A Mac that already has a certificate keeps it, and with it the
+  permissions already given.
+- Builds for the Mac's own processor, Apple silicon or Intel.
+- README.md and INSTALL.md, with steps for an AI assistant doing the install: the password goes only into
+  macOS's own dialog and the DeepL key only into Settings, never into a chat.
+
+## 1.5.3 (2026-12-01)
+
+- Words are looked up on the foreign side of a translation. For a selection in my own language the bubble
+  no longer shows the selection again under the translation; the translation's own words are the ones to
+  click. A selection in another language still shows under its translation, with its words to click.
+- A dictionary entry shows one British and one American pronunciation instead of every variant.
+
+## 1.5.2 (2026-12-01)
+
+- Screenshot translation writes each paragraph's translation where the paragraph was, at the size of the
+  original text (judged from how wide its lines are for the letters they hold), wrapped to the paragraph's
+  width; a one-line paragraph runs on to the right while nothing is in the way. A translation that needs more
+  room grows downward and moves the paragraphs under it down, and the window grows to fit, moving up if it
+  would run off the screen. Nothing is made smaller or cut off. Clicking a paragraph shows it in the bubble
+  with its original.
+- The bubble shows the original under the translation. A word of it is underlined under the pointer, and
+  clicking it shows its dictionary entry; clicking it again hides the entry. A single word still shows its
+  entry straight away.
+- Copy is a button at the top right, beside the speaker; clicking the translation no longer copies it. The
+  button shows a tick for a moment after copying.
+
+## 1.5.1 (2026-12-01)
+
+- Screenshot translation keeps each line's translation on that line again, as before 1.5: a paragraph is
+  still translated whole, then shared back out over its lines by width, at one size for the paragraph; a
+  short last line may run on to the paragraph's right edge. Clicking a line shows the whole paragraph's
+  translation. 1.5 had laid each paragraph out as one wrapped block, which changed the layout.
+- The dictionary entry ignores punctuation and quotes around the selected word, and a single word in my own
+  language shows how it is said in the other language, from the bilingual dictionary.
+- Reading aloud uses the best voice installed for the language (Premium, then Enhanced, then the system's),
+  never a novelty or character voice. Settings shows the reading voice, with Download Voices opening System
+  Settings' Read & Speak while only a compact voice is installed.
+
+## 1.5 (2026-12-01)
+
+- When DeepL can't answer (no key, every key used up or refused, no network), Apple's translation on this
+  Mac takes over on macOS 26 with both languages downloaded. Its translations are marked "System
+  translation" in the bubble, for a moment under a screenshot, and in the note after a draft is replaced.
+  Settings shows whether it is ready under Languages, with Download Languages when it is not.
+- Screenshot translation joins wrapped lines into paragraphs and translates each paragraph whole; the
+  translation wraps over the paragraph's lines at the largest size that fits.
+- A selected foreign word shows its pronunciation, kind and first senses from macOS's dictionaries under
+  its translation.
+- A speaker button beside a translation reads the foreign side aloud: the selection when it is in another
+  language, otherwise the translation. Click it again to stop.
+- transpose://translate?text=... translates a text beside the pointer (the clipboard when there is no
+  text); &copy=1 also copies the translation. transpose://screenshot starts a screenshot.
+
+## 1.4.3 (2026-12-01)
+
+- Extract Text answers at once: the progress circle shows while the text is read, then all of it is copied,
+  lit up on the screenshot, and "Text copied" shows under it for a moment. Part of it can still be selected
+  and copied with Command-C. With no text in the area it says so. Before, the screenshot only stayed in place
+  with nothing to show that anything had happened.
+
+## 1.4.2 (2026-12-01)
+
+- Arrows end in a sharp point; the shaft stops at the base of the head, where its round end used to show
+  past the tip.
+- Settings no longer covers the top of the DeepL pane with a dark band the first time the pane is opened.
+  Panes switch without a crossfade, which on macOS 26 left the pane's scroll view with a frosted band the
+  height of the toolbar.
+
+## 1.4.1 (2026-12-01)
+
+- The button beside a selection and the scrolling capture's buttons are plain dark circles again instead of
+  Liquid Glass; the selection button's A, its arc and the Finish button use the app icon's blue.
+- The menu bar icon is the app icon's capture frame around 文.
+
+## 1.4 (2026-12-01)
+
+- An app icon: a capture frame around 文 and A on a graphite square. It is drawn by icon/AppIcon.swift when
+  the app is built.
+- The button beside a selection is a round Liquid Glass button with 文A, the icon's two characters. While a
+  translation runs, the same circle shows a short arc running round its edge, and the seconds after two.
+- The scrolling capture shows only the stitched image, sized to the picture, with two round glass buttons
+  under it, Cancel and Finish; no panel around them. Systems before macOS 26 get frosted circles instead.
+
+## 1.3.1 (2026-12-01)
+
+- Cancel (×) and Esc end a screenshot at once, also with a tool picked or a mark just drawn. A right-click
+  still clears the frame to choose another area; Esc while typing a text mark only drops that text.
+- The scrolling capture panel's Cancel and Finish are small buttons on the right instead of a wide bar.
+
+## 1.3 (2026-12-01)
+
+- Right after a draft is replaced, a small "Replaced" note with an undo button sits under the caret for six
+  seconds. It restores the original as the menu's Restore Original does, and is there when the menu bar icon
+  is hidden behind the camera housing. Typing or clicking elsewhere closes it.
+- The scrolling capture panel uses the capture toolbar's dark panel and accent colour and shows only the
+  stitched image, its height, Cancel and Finish.
+- Scrolling capture frames the right area on Retina displays, and no longer drops or garbles rows when a
+  page is still drawing as it scrolls.
+- A pin's Translate and Extract Text read it with DeepL and show the result over the pin.
+- Pins are no longer written to disk; the empty folder earlier versions left is removed.
+- The scrolling capture panel and pins follow the interface language.
+- Hammerspoon is no longer needed: double-tap left Control, the translate button beside a selection and
+  Option-right-click are part of Transpose.
+
+## 1.2
+
+- Screenshots taken inside the app, with a preview in the lower-right corner, History, a DeepL key pool with
+  quota charts, and English and Chinese interfaces.

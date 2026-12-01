@@ -1,0 +1,15 @@
+https://github.com/iskf/SnipSnap
+d542f59c7527da4583fa9e01df7638af0bdee2a8
+The embedded CaptureOverlayView hands its translated crop to the host through onTranslateCrop.
+Pins hand Translate and Extract Text to the host through PinWindow.hostTranslate and hostExtractText.
+Scrolling capture captures its area in points; upstream scaled the area by the display scale, which framed
+the wrong region on Retina displays.
+The scrolling stitcher measures shifts on rows with content in both frames and keeps a frame's rows only once
+they have scrolled 60% of the frame in from the edge, so a page caught mid-draw no longer loses or garbles rows.
+Cancel and Esc end a capture at once (upstream stepped back through the tool and the selection first); a
+right-click still clears the selection.
+The scrolling capture panel is the stitched image and two round dark buttons, without a panel.
+Arrows are one filled outline with a sharp tip; upstream stroked the shaft to the tip with a round cap,
+which showed as a dot past the point.
+The in-place translation panel no longer has a "configure more" item opening SnipSnap's settings window, which
+Twixt does not build (scripts/build-snipsnap.zsh lists what is left out).
