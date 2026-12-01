@@ -59,7 +59,6 @@ import SnipSnapKit
                 }
                 ScrollingCaptureSession.shared.startSession(screen: screen, screenRect: rect)
             } else {
-                CGRequestScreenCaptureAccess()
                 scrollCaptureDenied(rect)
             }
         }

@@ -147,8 +147,20 @@ password once. The installer does all of it in one command, and updates the same
 <summary><b>Why does Twixt need Accessibility and Screen Recording?</b></summary>
 
 Accessibility lets it see the selection and the text box you are in, and replace a draft. Screen Recording lets
-it capture the screen for screenshots. Both are asked for by macOS itself; Twixt never edits the privacy
-settings.
+it capture the screen for screenshots. Both are asked for by macOS itself. Twixt never changes the privacy
+settings on its own; the one thing it can do there, when you choose Ask Again (below), is clear its own Screen
+Recording entry.
+</details>
+
+<details>
+<summary><b>Screenshots don't start, though Twixt is turned on for Screen Recording</b></summary>
+
+macOS asks for Screen Recording only once. After that the entry it keeps for an app can go out of date, for
+example after the app was rebuilt, and then it looks turned on but doesn't work. Press the screenshot shortcut
+again, or choose **Allow Screen Recording…** in Twixt's menu (it is there only while screenshots can't start),
+and choose **Ask Again**. Twixt clears its own entry and macOS asks once more: turn Twixt on, then choose
+**Quit & Reopen**. The same from Terminal: `tccutil reset ScreenCapture io.github.bytescaleb.twixt`, then press the
+shortcut.
 </details>
 
 <details>

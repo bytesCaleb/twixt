@@ -24,6 +24,10 @@
 "Allow Twixt to record the screen in System Settings" = "请在系统设置里允许 Twixt 录制屏幕";
 "Couldn't capture the screen. Check Screen Recording in System Settings." = "未能截取屏幕，请检查屏幕录制权限";
 "Allow Twixt to record the screen in System Settings, then try the scrolling capture again" = "请在系统设置里允许 Twixt 录制屏幕，再试一次长截图";
+"Twixt can't take screenshots yet" = "Twixt 还不能截图";
+"Screenshots need Screen Recording. If Twixt already looks turned on for it in System Settings, the setting is out of date: choose Ask Again, turn Twixt on when macOS asks, then choose Quit & Reopen." = "截图需要“屏幕录制”权限。如果系统设置里 Twixt 看起来已经打开，说明这项设置已经失效：点“重新请求”，按 macOS 的提示打开 Twixt，再点“退出并重新打开”。";
+"Ask Again" = "重新请求";
+"Open System Settings" = "打开系统设置";
 "No text found in this area" = "这块区域没有识别到文字";
 "Too much text. Select a smaller area." = "文字太多，请缩小截图范围";
 "Couldn't translate the screenshot. Try again." = "未能翻译截图，请重试";
@@ -155,6 +159,7 @@
 
 "Reading selection" = "正在读取选区";
 "Allow Accessibility Access…" = "允许辅助功能权限…";
+"Allow Screen Recording…" = "允许屏幕录制…";
 "Open at login" = "登录时打开";
 
 /* Draft translation, double-tap left Control */

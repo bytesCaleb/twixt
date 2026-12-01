@@ -1,5 +1,15 @@
 # Twixt changes
 
+## 1.6.4 (2026-12-02)
+
+- When screenshots can't start because Screen Recording isn't working, Twixt now says what to do. The first
+  try still leaves the asking to macOS. From the second, a dialog explains that a setting which looks turned
+  on can be out of date, and offers Ask Again: Twixt clears its own Screen Recording entry, and only that, so
+  macOS asks once more. Until screenshots can start, Twixt's menu also shows Allow Screen Recording…, which
+  opens the same dialog. A scrolling capture that finds the permission gone does the same.
+- The README, its Chinese version and INSTALL.md say what to do when screenshots don't start though Twixt
+  looks turned on, including the Terminal command for the same reset.
+
 ## 1.6.3 (2026-12-01)
 
 - Restore Original works in WeChat again, from the note beside the caret and from the menu. The helper that

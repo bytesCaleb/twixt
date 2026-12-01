@@ -75,6 +75,11 @@ import SwiftUI
             menu.addItem(command(L("Allow Accessibility Access…"), #selector(openAccessibility)))
             menu.addItem(.separator())
         }
+        // Screenshots need Screen Recording; until it works, the menu leads to what to do.
+        if !CGPreflightScreenCaptureAccess() {
+            menu.addItem(command(L("Allow Screen Recording…"), #selector(allowScreenRecording)))
+            menu.addItem(.separator())
+        }
         #endif
         var recovery = [NSMenuItem]()
         if state.restore { recovery.append(command(L("Restore Original"), #selector(restoreOriginal))) }
@@ -105,6 +110,7 @@ import SwiftUI
     @objc private func openAccessibility() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
+    @objc private func allowScreenRecording() { ScreenAccess.help() }
 
     /// The shortcut as the item's key equivalent, which the menu draws right-aligned.
     private static func show(_ combo: ScreenshotShortcut.Combo, on entry: NSMenuItem) {

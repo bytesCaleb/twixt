@@ -547,13 +547,7 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
         preview.hide(animated: false)
         let point = NSEvent.mouseLocation
         if IsSecureEventInputEnabled() { return notice(L("Leave the password field first"), at: point) }
-        guard CGPreflightScreenCaptureAccess() else {
-            // The first request shows macOS's own prompt; later ones only lead to System Settings.
-            if !CGRequestScreenCaptureAccess() {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
-            }
-            return notice(L("Allow Twixt to record the screen in System Settings"), at: point)
-        }
+        guard ScreenAccess.ready(else: { notice(L("Allow Twixt to record the screen in System Settings"), at: point) }) else { return }
         let front = NSWorkspace.shared.frontmostApplication
         let screen = NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
         let auto = UserDefaults.standard.bool(forKey: "TranslateOnRelease")
@@ -628,9 +622,11 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
             if done && ShotPreview.enabled { preview.show(pixels,entry:record,on:screen) }
         },scrollCaptureDenied:{ [weak self] region in
             guard let self else { return }
-            bubble.place(at:NSPoint(x:region.midX,y:region.minY),top:region.maxY)
-            bubble.render(L("Allow Twixt to record the screen in System Settings, then try the scrolling capture again"),action:.none)
-            watch()
+            _ = ScreenAccess.ready(else: {
+                self.bubble.place(at:NSPoint(x:region.midX,y:region.minY),top:region.maxY)
+                self.bubble.render(L("Allow Twixt to record the screen in System Settings, then try the scrolling capture again"),action:.none)
+                self.watch()
+            })
         },cancelled:{ [weak self] in self?.dismiss() })
     }
     /// Translates a framed image in place over region, or shows its text to select and copy.

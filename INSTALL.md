@@ -50,6 +50,10 @@ in plain words what each step is for.
    the installer opened. To open them again:
    `open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"` and
    `open "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"`.
+   If screenshots still don't start with Twixt turned on, macOS's entry for it is out of date. Ask the person
+   to press the screenshot shortcut again and choose Ask Again, or run
+   `tccutil reset ScreenCapture io.github.bytescaleb.twixt` (it clears only Twixt's own entry), then have them
+   press the shortcut, turn Twixt on when macOS asks, and choose Quit & Reopen.
    Don't edit the privacy database, and don't turn off Gatekeeper or System Integrity Protection.
 7. DeepL is optional. If the person has a key, ask them to add it in Twixt Settings → DeepL (the + button).
    Don't ask them to paste it into the chat.
