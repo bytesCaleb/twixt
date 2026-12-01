@@ -1,5 +1,15 @@
 # Twixt changes
 
+## 1.6.1 (2026-12-01)
+
+- Screenshot translation keeps a heading apart from the text under it: lines whose text sizes, judged from how
+  wide they are for their letters, differ by more than a third are separate paragraphs. A heading close above
+  its text used to be translated together with it.
+- Each line of a translation has its letters in the middle of the line, and the first line sits where the
+  original's first line was; the translation no longer sinks to the bottom of a button or runs out below it.
+- A one-line label that starts where no other text does, such as a button or a tab, keeps a shorter
+  translation centred on it. Text that lines up with the rest still starts at its left edge.
+
 ## 1.6 (2026-12-01)
 
 - Transpose is now Twixt, since another Mac translation app already has that name. The app is

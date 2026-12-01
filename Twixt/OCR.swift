@@ -35,7 +35,8 @@ enum ScreenText {
     /// last line, at about the same size, over the same column and from the same left edge (or centred under
     /// it); a list item, or a line under a short line that ended a sentence, starts a new one. Paragraphs keep
     /// the order of their first lines, top to bottom. A line's box grows and shrinks with its capitals and
-    /// descenders, so sizes are compared loosely, and the distance between lines is measured centre to centre
+    /// descenders, so box heights are compared loosely; the text size, judged from how wide a line is for its
+    /// letters, tells a heading from the text under it. The distance between lines is measured centre to centre
     /// against the paragraph's tallest line.
     static func paragraphs(_ lines: [ScreenLine], size: CGSize) -> [ScreenParagraph] {
         // Pixel boxes measured down from the top, so distances across and down compare.
@@ -53,6 +54,9 @@ enum ScreenText {
             let column = group.map { pixels($0.box) }.reduce(last) { $0.union($1) }
             let small = min(last.height, next.height), large = max(last.height, next.height)
             guard large <= small * 1.6 else { return false }
+            // A heading over its text: their sizes differ by more than a stretched or narrow line's would.
+            if let a = originalSize(of: group, width: size.width), let b = originalSize(of: [line], width: size.width),
+               max(a, b) > min(a, b) * 1.3 { return false }
             let tallest = group.map { pixels($0.box).height }.reduce(next.height, max)
             let pitch = next.midY - last.midY
             guard pitch >= 0.4 * tallest, pitch <= 1.6 * tallest else { return false }
@@ -101,12 +105,20 @@ enum ScreenText {
             let pitch = lines.count > 1
                 ? max(fontSize * 1.15, (lines[lines.count - 1].midY - lines[0].midY) / CGFloat(lines.count - 1)) : fontSize * 1.3
             let text = styled(i < translations.count ? translations[i] : "", fontSize: fontSize, lineHeight: pitch, color: .labelColor)
-            var width = box.width + 3
+            var width = box.width + 3, x = box.minX - 1.5
             if lines.count == 1 {
                 // Room to the right up to the next paragraph on the same row, or the screenshot's edge.
                 let limit = boxes.indices.filter { $0 != i && boxes[$0].minX >= box.maxX - 1 && boxes[$0].maxY > box.minY && boxes[$0].minY < box.maxY }
                     .map { boxes[$0].minX }.min() ?? size.width
-                width = max(width, min(ceil(text.size().width) + 8, limit - box.minX - 3))
+                let natural = ceil(text.size().width)
+                width = max(width, min(natural + 8, limit - box.minX - 3))
+                // A line that starts where no other paragraph does (a button, a tab) is centred, so a shorter
+                // translation stays centred on it; text that lines up with the rest keeps its left edge.
+                let lined = boxes.indices.contains { $0 != i && abs(boxes[$0].minX - box.minX) <= max(4, fontSize * 0.6) }
+                if boxes.count > 1, !lined, natural + 4 <= box.width {
+                    width = natural + 8
+                    x = box.midX - natural / 2 - 2
+                }
             }
             let needed = ceil(text.boundingRect(with: NSSize(width: width - 4, height: .greatestFiniteMagnitude),
                                                 options: [.usesLineFragmentOrigin, .usesFontLeading]).height)
@@ -116,8 +128,11 @@ enum ScreenText {
                       min(above.rect.maxX, box.maxX) > max(above.rect.minX, box.minX) else { return nil }
                 return above.rect.maxY - (boxes[j].maxY + 1.5)
             }.max() ?? 0
-            placed[i] = PlacedTranslation(rect: CGRect(x: box.minX - 1.5, y: box.minY - 1.5 + max(0, shift),
-                                                       width: width, height: max(box.height + 3, needed + 2)),
+            // The translation's first line is centred where the original's first line was; the original's lines
+            // are covered on their own, so the translation takes only the room it needs, growing downward.
+            let first = lines.first ?? box
+            placed[i] = PlacedTranslation(rect: CGRect(x: x, y: first.midY - pitch / 2 - 1 + max(0, shift),
+                                                       width: width, height: needed + 2),
                                           fontSize: fontSize, lineHeight: pitch)
         }
         return placed.map { $0! }
@@ -135,12 +150,16 @@ enum ScreenText {
         return sizes.isEmpty ? nil : sizes[sizes.count / 2]
     }
 
-    /// A translation as it is drawn on the screenshot.
+    /// A translation as it is drawn on the screenshot: every line the same height, its letters in the middle of
+    /// it (a taller line would otherwise leave all the extra room above them).
     static func styled(_ text: String, fontSize: CGFloat, lineHeight: CGFloat, color: NSColor) -> NSAttributedString {
+        let font = NSFont.systemFont(ofSize: fontSize)
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = lineHeight
         style.maximumLineHeight = lineHeight
-        return NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: fontSize), .foregroundColor: color, .paragraphStyle: style])
+        let natural = NSAttributedString(string: text.isEmpty ? " " : text, attributes: [.font: font]).size().height
+        return NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style,
+                                                             .baselineOffset: (lineHeight - natural) / 2])
     }
     private static func wide(_ c: Character) -> Bool {
         c.unicodeScalars.contains { s in
