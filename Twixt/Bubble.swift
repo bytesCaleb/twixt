@@ -143,6 +143,8 @@ final class BubbleText: NSTextView {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
+        // No fade: a note shown right after another would otherwise wait for the old one's fade, at its old place.
+        panel.animationBehavior = .none
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient, .ignoresCycle]
         container.wantsLayer = true

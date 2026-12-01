@@ -1,5 +1,12 @@
 # Twixt changes
 
+## 1.6.2 (2026-12-01)
+
+- The Restore Original button on the note beside the caret works when the note follows another one, such as
+  after a whole draft was restored and a sentence translated next. The old note used to fade out first, and
+  for a moment the new one still sat at the old place, so a click on it reached the window underneath.
+  Twixt's notes and translations now appear and go without a fade.
+
 ## 1.6.1 (2026-12-01)
 
 - Screenshot translation keeps a heading apart from the text under it: lines whose text sizes, judged from how
