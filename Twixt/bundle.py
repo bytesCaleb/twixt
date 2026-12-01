@@ -11,7 +11,7 @@ action = "Translate with Twixt (Check)" if fixture else "Translate with Twixt"
 info = dict(CFBundleName=name, CFBundleDisplayName=title,
             CFBundleIdentifier="io.github.bytescaleb.twixt.check" if fixture else "io.github.bytescaleb.twixt",
             CFBundleExecutable=name, CFBundlePackageType="APPL", CFBundleInfoDictionaryVersion="6.0",
-            CFBundleVersion="18", CFBundleShortVersionString="1.6.2", CFBundleIconFile="AppIcon",
+            CFBundleVersion="19", CFBundleShortVersionString="1.6.3", CFBundleIconFile="AppIcon",
             CFBundleDevelopmentRegion="en", CFBundleLocalizations=["en", "zh-Hans"],
             NSHumanReadableCopyright="Copyright © 2026 bytesCaleb. MIT License.",
             CFBundleURLTypes=[dict(CFBundleURLName="io.github.bytescaleb.twixt", CFBundleURLSchemes=[

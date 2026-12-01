@@ -292,7 +292,14 @@ struct Place {
         action()
     }
     /// The offer went away by itself.
-    func withdrawOffer() { offering = false }
+    func withdrawOffer() {
+        if offering { note("restore  offer timed out") }
+        offering = false
+    }
+    /// Where the note offering Restore Original is, for the log.
+    private func offerPlace() -> String {
+        offerFrame().map { "note at \(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))x\(Int($0.height))" } ?? "no note shown"
+    }
     func copyOriginal() { if let original { Self.copy(original) } }
     func copyPending() { if let pending { Self.copy(pending) } }
     private static func copy(_ text: String) {
@@ -315,6 +322,7 @@ struct Place {
                 // Typing on or clicking elsewhere ends the offer: the draft is no longer what was pasted.
                 if offering {
                     offering = false
+                    note("restore  offer ended by " + (type == .keyDown ? "a key" : "a click at \(Int(event.location.x)),\(Int(event.location.y)), " + offerPlace()))
                     DispatchQueue.main.async { [weak self] in self?.say(nil) }
                 }
                 // Return and the vertical arrows can choose a native menu item.
@@ -589,6 +597,13 @@ struct Place {
                 if busy { return say(L("Busy. Try again in a moment.")) }
                 busy = true
                 generation += 1
+                // As with a translation, the shortcut works again after a while whatever happens.
+                let mine = generation
+                Wait.after(40) { [weak self] in
+                    guard let self, generation == mine, busy else { return }
+                    endWork()
+                    note("restore  gave up after 40 s")
+                }
                 let version = inputVersion
                 let typedSincePaste = lastEditingKey > pasteVersion
                 let here: @MainActor () -> Bool = { [weak self] in self?.inputVersion == version && sameEditor() }
@@ -615,6 +630,7 @@ struct Place {
         if restore != nil {
             offering = true
             offer?(Self.writingAnchor())
+            note("restore  offered, " + offerPlace())
         }
     }
 
@@ -672,6 +688,7 @@ struct Place {
 
 /// WeChat 4's rich editor shows nothing to accessibility, but its copy format and its Edit menu tell whether the
 /// caret is in the draft and whether anything in it is selected.
+/// Each one is made for a single job and nothing else holds it, so its steps keep it alive until the job is done.
 @MainActor final class WeChatDraft {
     private static let editorType = NSPasteboard.PasteboardType("com.trolltech.anymime.WeChat_RichEdit_Format")
     private static let attachments: Set<NSPasteboard.PasteboardType> = [.fileURL, .png, .tiff, .init("NSFilenamesPboardType")]
@@ -738,8 +755,7 @@ struct Place {
         guard here(), let saved = SavedClipboard.save() else { return done(nil, "changed") }
         let board = NSPasteboard.general, before = board.changeCount
         _ = key(kVK_ANSI_C, .maskCommand)
-        Wait.poll(0.25, { [here] in !here() || board.changeCount != before }) { [weak self] _ in
-            guard let self else { return }
+        Wait.poll(0.25, { [here] in !here() || board.changeCount != before }) { [self] _ in
             guard here(), board.changeCount != before else {
                 // A Copy that landed after the person moved on is still put back.
                 saved.finish(restore: board.changeCount != before)
@@ -763,8 +779,7 @@ struct Place {
         guard state() == "empty" else { return done(nil, "caret unconfirmed") }
         func anchor(_ direction: Int) {
             _ = key(direction, .maskShift)
-            copy { [weak self] piece, why in
-                guard let self else { return }
+            copy { [self] piece, why in
                 guard let piece else {
                     if direction == kVK_LeftArrow && why == "empty" { return anchor(kVK_RightArrow) }
                     if here() && (state() == "editable" || state() == "other") { collapse() }
@@ -777,13 +792,11 @@ struct Place {
                 // The one-character probe goes before the box is selected, so an early copy never returns it as the draft.
                 collapse()
                 _ = key(kVK_ANSI_A, .maskCommand)
-                let captured: @MainActor (String?) -> Void = { [weak self] text in
-                    guard let self else { return }
+                let captured: @MainActor (String?) -> Void = { [self] text in
                     if (text == nil || !keep) && here() { collapse() }
                     done(text, text != nil ? "box captured" : "whole selection unconfirmed")
                 }
-                copy { [weak self] text, reason in
-                    guard let self else { return }
+                copy { [self] text, reason in
                     if text == nil && reason == "empty" && here() { return copy { text, _ in captured(text) } }
                     captured(text)
                 }
@@ -796,8 +809,7 @@ struct Place {
         let current = state()
         if current == "unknown" || current == "other" { return done(.selection, nil, "menu " + current) }
         // The original selection first, even while the Edit menu is still updating.
-        copy { [weak self] text, why in
-            guard let self else { return }
+        copy { [self] text, why in
             if let text { return done(.selection, text, nil) }
             if current != "empty" || why != "empty" || state() != "empty" { return done(.selection, nil, "initial copy " + why) }
             whole(keep: false) { full, detail in done(.box, full, detail) }
@@ -805,8 +817,7 @@ struct Place {
     }
 
     func replace(_ mode: DraftTranslator.Mode, original: String, translation: String, _ done: @escaping @MainActor (Bool) -> Void) {
-        let apply: @MainActor (String?) -> Void = { [weak self] text in
-            guard let self else { return done(false) }
+        let apply: @MainActor (String?) -> Void = { [self] text in
             guard let text, text == original, here() else {
                 if text != nil && mode == .box && here() { collapse() }
                 return done(false)
@@ -846,8 +857,8 @@ struct Place {
             for _ in 0..<steps { Keystroke.send(kVK_LeftArrow, .maskShift) }
             remaining -= steps
             if remaining > 0 { return Wait.after(0.01) { extend() } }
-            replace(.selection, original: translation, translation: original) { [weak self] ok in
-                if !ok, let self, here(), state() == "editable" { collapse() }
+            replace(.selection, original: translation, translation: original) { [self] ok in
+                if !ok, here(), state() == "editable" { collapse() }
                 done(ok)
             }
         }

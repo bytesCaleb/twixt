@@ -1,5 +1,15 @@
 # Twixt changes
 
+## 1.6.3 (2026-12-01)
+
+- Restore Original works in WeChat again, from the note beside the caret and from the menu. The helper that
+  puts a WeChat draft back was let go as soon as its first step started, so the draft stayed translated and
+  Twixt stayed busy: every later translation, in any app, answered "Still translating the last one".
+- Putting a draft back gives up after 40 seconds at most, as a translation does, so it can no longer hold up
+  the translations after it.
+- The log notes where the Restore Original note was shown and what took it away: a click (and where), a key,
+  or the six seconds running out.
+
 ## 1.6.2 (2026-12-01)
 
 - The Restore Original button on the note beside the caret works when the note follows another one, such as
