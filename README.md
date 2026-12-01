@@ -1,20 +1,76 @@
-# Twixt
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Twixt">
+</p>
 
-Translation for the Mac that stays out of the way: what others write comes in, in your language; what you write
-goes out, in theirs. It uses DeepL with your own key, or Apple's translation on your Mac when DeepL can't answer.
+<h1 align="center">Twixt</h1>
 
-- **Selections**: select text in any app and click the small 文A button beside it (or Option-right-click it).
-  A selection in another language shows its translation with the original under it; click any word of the
-  original for its dictionary entry. A selection in your own language shows its translation, whose words you
-  can click.
-- **Drafts**: double-tap the left Control key in any text box, WeChat included, to replace the draft (or the
-  selected part of it) with its translation. Restore Original puts it back.
-- **Screenshots**: Control-Option-S, or a shortcut of your own. Mark up, copy, pin, scroll for a long capture,
-  extract the text, or translate it in place: each paragraph's translation where the paragraph was, at the
-  original size.
-- **Read aloud**, **History**, and a **DeepL key pool** with quota charts.
+<p align="center">
+  Translation for the Mac that stays out of the way.<br>
+  Read other languages where they are. Write in yours, send in theirs.
+</p>
 
-English and Chinese interfaces. macOS 14 or later; Apple's backup translation needs macOS 26.
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-lightgrey">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-5-orange">
+  <img alt="Translation: DeepL or Apple" src="https://img.shields.io/badge/translation-DeepL%20%7C%20Apple-0f2b46">
+</p>
+
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center">
+  <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
+</p>
+
+Twixt (from *betwixt*, "between") sits between your language and someone else's. It translates what you
+select, what you type and what you capture, right where it is, with DeepL and your own key, or with Apple's
+translation on your Mac when DeepL can't answer.
+
+## What it does
+
+### Select to read
+
+Select text in any app and click the **文A** button that appears beside it, or Option-right-click the
+selection. Text in another language comes back in yours, with the original underneath; click any word of the
+original for its pronunciation and meanings from the dictionaries on your Mac. Text in your own language goes
+into theirs. The buttons in the corner read it aloud and copy it.
+
+### Translate as you type, both ways
+
+<p align="center">
+  <img src="docs/images/draft.gif" width="760" alt="A Chinese draft in a chat box becomes English after a double tap of the left Control key, with a Replaced note under the caret. Then an English draft becomes Chinese the same way.">
+</p>
+
+Double-tap the left **Control** key in any text box, WeChat included. The whole draft, or only the part you
+selected, is replaced in place. Twixt picks the direction: a draft in your language goes
+into theirs, and one already in theirs comes back into yours, so you can check what you are about to send.
+**Restore Original** puts the draft back, and your clipboard is left as it was.
+
+### Screenshots, translated in place
+
+<p align="center">
+  <img src="docs/images/screenshot.gif" width="760" alt="An English product card is framed with the screenshot tool, and each paragraph's Chinese translation is drawn over it at the size of the original.">
+</p>
+
+Press **Control-Option-S** and frame an area. Each paragraph's translation is drawn where the paragraph was,
+at the size of the original text; press **Space** to see the original and select text in it. The capture
+toolbar also marks up (rectangles, arrows, pen, mosaic, text), copies, pins, takes scrolling captures of long
+pages and extracts all the text. A small preview waits in the corner afterwards, and History keeps every
+capture.
+
+### Your keys, your quota
+
+<table>
+  <tr>
+    <td><img src="docs/images/settings-deepl.png" width="360" alt="DeepL settings: characters left in a ring, two keys with what each has left, and a chart of the last 30 days by screenshot, selection and typing."></td>
+    <td><img src="docs/images/settings-general.png" width="360" alt="General settings: screenshot shortcut, translate on release, preview, the selection button, my language and their language, backup translation, reading voice, history and interface language."></td>
+  </tr>
+</table>
+
+Add as many DeepL API keys as you like, several at once. They are used in order; a key that is used up or
+refused is set aside for a day and the next one takes over. Settings shows what is left and what you
+translated each day. No key at all? On macOS 26, Apple's on-device translation answers instead, and its
+results are marked as such.
 
 ## Install
 
@@ -25,24 +81,37 @@ Open Terminal and run:
 ```
 
 It builds Twixt on your Mac and puts it in ~/Applications. No Apple developer account is involved: your Mac
-signs Twixt with a certificate of its own. The first time, macOS asks for your login password once (to trust
-that certificate, so Twixt keeps its permissions when it is updated), and you turn Twixt on in Accessibility
-and in Screen & System Audio Recording. Run the same command to update. Details, and steps for AI assistants,
-are in [INSTALL.md](INSTALL.md).
+signs Twixt with a certificate of its own. The first time:
 
-Or ask your AI assistant (Codex, Claude Code and the like):
+1. If macOS offers to install the Command Line Tools, install them and run the command again.
+2. Enter your login password when macOS asks, once. It lets your Mac trust that certificate, so Twixt keeps its
+   permissions when it is updated.
+3. Turn Twixt on in the two System Settings pages that open: **Accessibility** and
+   **Screen & System Audio Recording**.
+
+Run the same command to update. Details, and steps for an AI assistant, are in [INSTALL.md](INSTALL.md). Or ask
+your assistant (Codex, Claude Code and the like):
 
 > Install Twixt on this Mac by following https://github.com/bytesCaleb/twixt/blob/main/INSTALL.md
 
-To remove it:
+Requirements: macOS 14 or later; Apple's backup translation needs macOS 26.
 
-```
-/bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/uninstall.sh)" twixt
-```
+## Everyday use
 
-Add `--all` after `twixt` to remove your DeepL keys and the signing certificate too.
+| To | Do |
+| --- | --- |
+| Translate a selection | Click **文A** beside it, or Option-right-click it |
+| Look up a word | Click it in the original under a translation |
+| Translate your draft | Double-tap left **Control** in the text box (select part of it to translate only that) |
+| Undo a draft translation | **Restore Original**, beside the caret or in the menu bar |
+| Take a screenshot | **Control-Option-S** (change it in Settings) |
+| Switch a translated screenshot to its original | **Space** |
+| Close whatever Twixt shows | **Esc** |
 
-## Links
+Languages: Chinese (Simplified and Traditional), English (UK and US), Japanese, Korean, French, German, Spanish
+and Portuguese. Pick yours and theirs in Settings. The interface is in English and Chinese.
+
+### Links
 
 For Shortcuts, Raycast, PopClip and the like:
 
@@ -60,8 +129,49 @@ For Shortcuts, Raycast, PopClip and the like:
 - DeepL keys, the language pair and History are kept in ~/Library/Application Support/Twixt, readable only by
   you; History for as long as you choose in Settings. The log in ~/Library/Logs/Twixt.log holds times, lengths
   and results, never text.
-- Twixt reads a text box or a selection only when you ask it to translate. To read a selection some apps show
-  to nobody else, it presses Command-C for you and puts your clipboard back afterwards.
+- Twixt reads a text box or a selection only when you ask it to translate, and never a password field. To read
+  a selection some apps show to nobody else, it presses Command-C for you and puts your clipboard back
+  afterwards.
+
+## FAQ
+
+<details>
+<summary><b>Why is there no app to download?</b></summary>
+
+Apps from outside the App Store need a paid Apple developer account to open without warnings. Twixt is built
+on your own Mac instead and signed with a certificate made there, which macOS trusts after you enter your
+password once. The installer does all of it in one command, and updates the same way.
+</details>
+
+<details>
+<summary><b>Why does Twixt need Accessibility and Screen Recording?</b></summary>
+
+Accessibility lets it see the selection and the text box you are in, and replace a draft. Screen Recording lets
+it capture the screen for screenshots. Both are asked for by macOS itself; Twixt never edits the privacy
+settings.
+</details>
+
+<details>
+<summary><b>Do I need a DeepL key?</b></summary>
+
+No. A free DeepL API key gives 500,000 characters a month and the best results. Without one, macOS 26 uses
+Apple's on-device translation once its languages are downloaded (Settings, Backup translation).
+</details>
+
+<details>
+<summary><b>Which apps does draft translation work in?</b></summary>
+
+Most of them: Mac apps, browsers and Electron apps, and WeChat, whose editor shows nothing to other apps and is
+handled on its own. If a box can't be changed safely, the translation is copied instead and Twixt says so.
+</details>
+
+## Uninstall
+
+```
+/bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/uninstall.sh)" twixt
+```
+
+Add `--all` after `twixt` to remove your DeepL keys and the signing certificate too.
 
 ## Credits
 
@@ -74,3 +184,4 @@ are never called.
 ## License
 
 MIT; see [LICENSE](LICENSE).
+

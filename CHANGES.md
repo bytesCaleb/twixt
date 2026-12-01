@@ -15,6 +15,7 @@
 - SnipSnap's app shell, update check, input translation and screenshot history are no longer built in.
 - Restore Original leaves a line in ~/Library/Logs/Twixt.log, as a translation does: done, or why not.
 - The source is laid out for sharing: Twixt/, scripts/, tests/, an MIT license, and no personal names.
+- The README shows each feature with a short demo drawn from Twixt's own views, and has a Chinese version.
 
 Versions before 1.6 were called Transpose.
 
