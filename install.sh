@@ -64,6 +64,8 @@ say "building Twixt $version (a minute or two the first time)"
 built build-snipsnap
 built build
 if [[ $mode == --build ]]; then
+  # A downloaded copy is kept, since the build is what was asked for.
+  trap - EXIT
   say "built $src/build/Twixt.app"
   exit 0
 fi
