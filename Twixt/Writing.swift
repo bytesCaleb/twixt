@@ -84,6 +84,37 @@ enum Field {
     }
     static func protected(_ element: AXUIElement?) -> Bool { IsSecureEventInputEnabled() || AX.secure(element) }
 
+    /// The element with the keyboard focus. Most apps say so system-wide. Some Chromium-based apps, the ChatGPT
+    /// and Codex app among them, don't: they answer only for themselves, and only once their tree has been read.
+    /// For those the front window is searched for a text box that says it is focused, last child first, since
+    /// the box being typed in is usually at the bottom. search: false leaves out that walk, for the event tap.
+    static func focused(search: Bool = true) -> AXUIElement? {
+        if let element = AX.focused() { return element }
+        guard let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid() else { return nil }
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        let own = AX.element(root, kAXFocusedUIElementAttribute)
+        if let own, textBox(own) { return own }
+        guard search, let window = AX.element(root, kAXFocusedWindowAttribute) else { return own }
+        return focusedBox(in: window) ?? own
+    }
+    private static func textBox(_ element: AXUIElement) -> Bool {
+        ["AXTextField", "AXTextArea", "AXComboBox"].contains(AX.string(element, kAXRoleAttribute) ?? "")
+    }
+    private static func focusedBox(in window: AXUIElement) -> AXUIElement? {
+        let deadline = Date().addingTimeInterval(0.25)
+        var visited = 0
+        func walk(_ element: AXUIElement, _ depth: Int) -> AXUIElement? {
+            visited += 1
+            if textBox(element), AX.value(element, kAXFocusedAttribute) as? Bool == true { return element }
+            guard depth < 60, visited < 4000, Date() < deadline else { return nil }
+            for child in (AX.value(element, kAXChildrenAttribute) as? [AXUIElement] ?? []).reversed() {
+                if let found = walk(child, depth + 1) { return found }
+            }
+            return nil
+        }
+        return walk(window, 0)
+    }
+
     static func editable(_ element: AXUIElement?) -> Bool {
         guard let element, !protected(element) else { return false }
         let role = AX.string(element, kAXRoleAttribute) ?? ""
@@ -278,7 +309,7 @@ struct Place {
         // Once the menu is open the focus is the menu's, so the length measured at the click comes first.
         let clicked = draftAtClick.flatMap { $0.place.same(as: Place.now()) ? $0.length : nil }
         draftAtClick = nil
-        let draft = clicked ?? Field.value(AX.focused())?.count ?? 0
+        let draft = clicked ?? Field.value(Field.focused())?.count ?? 0
         return MenuState(restore: offered != nil, original: original != nil, pending: pending != nil, draft: draft > 0 ? draft : nil)
     }
 
@@ -313,7 +344,7 @@ struct Place {
     /// translation, and any click or key while one runs or can be undone counts as an edit.
     func observe(_ type: CGEventType, _ event: CGEvent) {
         let onStatusItem = type == .leftMouseDown && (statusItemFrame()?.contains(event.location) ?? false)
-        if onStatusItem { draftAtClick = (Place.now(), Field.value(AX.focused())?.count) }
+        if onStatusItem { draftAtClick = (Place.now(), Field.value(Field.focused(search: false))?.count) }
         let onOffer = offering && type == .leftMouseDown && (offerFrame()?.contains(event.location) ?? false)
         if (busy || restoreAction != nil) && ([.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown] as [CGEventType]).contains(type) {
             if busy || !(onStatusItem || onOffer) {
@@ -375,7 +406,7 @@ struct Place {
 
     private func start(retried: Bool) {
         let place = Place.now(), version = inputVersion
-        let element = AX.focused()
+        let element = Field.focused()
         func stop(_ message: String, _ mode: Mode, _ detail: String) {
             endWork()
             note(mode.rawValue + "  " + detail)
@@ -398,7 +429,7 @@ struct Place {
                 start(retried: true)
             }
         }
-        let sameEditor: @MainActor () -> Bool = { place.same(as: Place.now()) && Field.same(AX.focused(), element) && !Field.protected(element) }
+        let sameEditor: @MainActor () -> Bool = { place.same(as: Place.now()) && Field.same(Field.focused(), element) && !Field.protected(element) }
         let stillHere: @MainActor () -> Bool = { [weak self] in self?.inputVersion == version && sameEditor() }
         let chat = isWeChat ? app.map { WeChatDraft(app: $0, here: stillHere) } : nil
 
@@ -671,7 +702,7 @@ struct Place {
 
     /// Under the caret when it can be measured, else under the text box, else low in the window.
     static func writingAnchor() -> SelectionWatcher.Anchor {
-        if let element = AX.focused(), !AX.secure(element) {
+        if let element = Field.focused(), !AX.secure(element) {
             if let range = AX.range(element), let bounds = AX.bounds(element, range), bounds.height > 0 {
                 return .quartz(x: bounds.minX + min(bounds.width / 2, 40), bottom: bounds.maxY, top: bounds.minY)
             }

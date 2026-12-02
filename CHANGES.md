@@ -1,5 +1,12 @@
 # Twixt changes
 
+## 1.6.5 (2026-12-02)
+
+- Draft translation works in the ChatGPT and Codex app. Like some other Chromium-based apps, it doesn't tell
+  macOS which element has the keyboard focus, so a double-tap of left Control answered "Click into a text field
+  or select text first" even with the caret in its message box. Twixt now asks the app itself and, if needed,
+  looks in its front window for the text box that says it is focused.
+
 ## 1.6.4 (2026-12-02)
 
 - When screenshots can't start because Screen Recording isn't working, Twixt now says what to do. The first
