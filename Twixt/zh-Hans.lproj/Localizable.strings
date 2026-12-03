@@ -29,6 +29,8 @@
 "Select some text to translate first" = "请先选中要翻译的文字";
 "Couldn't save the keys" = "未能保存密钥";
 "Another app is using this shortcut" = "这个快捷键已被其他程序占用";
+"Screenshots use this shortcut" = "截图已经在用这个快捷键";
+"Draft translation uses this shortcut" = "输入翻译已经在用这个快捷键";
 "Couldn't capture the screen" = "未能截取屏幕";
 
 "Translating" = "正在翻译";
@@ -95,6 +97,12 @@
 "Include ⌃, ⌥ or ⌘" = "快捷键需要包含 ⌃、⌥ 或 ⌘";
 "Translate on release" = "框选后直接翻译";
 "Show translate button on selected text" = "选中文字后显示翻译按钮";
+"Drafts" = "输入翻译";
+"Double-tap %@ %@" = "连按两下%@ %@";
+"left" = "左";
+"right" = "右";
+"Include ⌃, ⌥ or ⌘, or double-tap a modifier key" = "快捷键需要包含 ⌃、⌥ 或 ⌘，或者连按两下一个修饰键";
+"Draft Translation Shortcut" = "输入翻译快捷键";
 "Languages" = "语言";
 "My language" = "我的语言";
 "Their language" = "对方的语言";
@@ -157,7 +165,7 @@
 "Allow Screen Recording…" = "允许屏幕录制…";
 "Open at login" = "登录时打开";
 
-/* Draft translation, double-tap left Control */
+/* Draft translation, double-tap left Control or the shortcut chosen in Settings */
 "Still translating the last one" = "上一段还在翻译";
 "Reading draft" = "正在读取草稿";
 "Reading draft…" = "读取草稿…";

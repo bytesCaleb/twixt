@@ -21,14 +21,14 @@ import SwiftUI
     private let info = MenuInfo()
     private let keys: KeyRing
     private let history: HistoryStore
-    private let shortcut: ScreenshotShortcut
+    private let shortcut: GlobalShortcut
     private let writer: DraftTranslator
     private let screenshot: () -> Void
     private let openSettings: () -> Void
     private let openHistory: () -> Void
     private let summary = NSMenuItem()
 
-    init(keys: KeyRing, history: HistoryStore, shortcut: ScreenshotShortcut, writer: DraftTranslator,
+    init(keys: KeyRing, history: HistoryStore, shortcut: GlobalShortcut, writer: DraftTranslator,
          screenshot: @escaping () -> Void, openSettings: @escaping () -> Void, openHistory: @escaping () -> Void) {
         self.keys = keys
         self.history = history
@@ -113,7 +113,7 @@ import SwiftUI
     @objc private func allowScreenRecording() { ScreenAccess.help() }
 
     /// The shortcut as the item's key equivalent, which the menu draws right-aligned.
-    private static func show(_ combo: ScreenshotShortcut.Combo, on entry: NSMenuItem) {
+    private static func show(_ combo: GlobalShortcut.Combo, on entry: NSMenuItem) {
         let function: [String: Int] = ["F1": NSF1FunctionKey, "F2": NSF2FunctionKey, "F3": NSF3FunctionKey, "F4": NSF4FunctionKey,
                                        "F5": NSF5FunctionKey, "F6": NSF6FunctionKey, "F7": NSF7FunctionKey, "F8": NSF8FunctionKey,
                                        "F9": NSF9FunctionKey, "F10": NSF10FunctionKey, "F11": NSF11FunctionKey, "F12": NSF12FunctionKey]

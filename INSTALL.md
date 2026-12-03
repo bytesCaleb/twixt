@@ -58,6 +58,7 @@ in plain words what each step is for.
 7. DeepL is optional. If the person has a key, ask them to add it in Twixt Settings → DeepL (the + button).
    Don't ask them to paste it into the chat.
 8. Show them how to use it: select text anywhere and click the 文A button beside it; double-tap the left
-   Control key in a text box to translate the draft; press Control-Option-S for a screenshot.
+   Control key in a text box to translate the draft (Settings can change that shortcut); press Control-Option-S
+   for a screenshot.
 
 To update later, run step 3 again. To remove Twixt, run the uninstall command under "On your own".

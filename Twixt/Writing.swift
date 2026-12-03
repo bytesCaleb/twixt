@@ -2,10 +2,48 @@ import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 
-// The draft translation, double-tap left Control: the selected text, or the whole text box when
-// nothing is selected, is replaced with its translation;
+// The draft translation, double-tap left Control unless Settings says otherwise: the selected text, or the whole
+// text box when nothing is selected, is replaced with its translation;
 // the menu brings the original back. Every press and every restore leaves a line in
 // ~/Library/Logs/Twixt.log (times, lengths and results, never the text).
+
+/// What starts a draft translation, recorded in Settings: a double tap of one modifier key, or a key combination
+/// (GlobalShortcut.draft).
+enum DraftTrigger: String, CaseIterable, Identifiable {
+    case leftControl, rightControl, leftOption, rightOption, leftCommand, rightCommand, leftShift, rightShift, custom
+    static let saved = "DraftTrigger"
+    static var chosen: DraftTrigger { UserDefaults.standard.string(forKey: saved).flatMap(DraftTrigger.init) ?? .leftControl }
+    var id: String { rawValue }
+
+    /// The key whose double tap starts it, and the modifier that key is.
+    var tap: (key: Int, modifier: NSEvent.ModifierFlags)? {
+        switch self {
+        case .leftControl: (kVK_Control, .control)
+        case .rightControl: (kVK_RightControl, .control)
+        case .leftOption: (kVK_Option, .option)
+        case .rightOption: (kVK_RightOption, .option)
+        case .leftCommand: (kVK_Command, .command)
+        case .rightCommand: (kVK_RightCommand, .command)
+        case .leftShift: (kVK_Shift, .shift)
+        case .rightShift: (kVK_RightShift, .shift)
+        case .custom: nil
+        }
+    }
+
+    /// The double tap of a key, when the key is one of these.
+    init?(tapping key: Int) {
+        guard let found = Self.allCases.first(where: { $0.tap?.key == key }) else { return nil }
+        self = found
+    }
+
+    /// What Settings shows for a double tap: "Double-tap left ⌃".
+    var label: String? {
+        guard let tap else { return nil }
+        let symbol = [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")].first { $0.0 == tap.modifier }?.1 ?? ""
+        let side = [kVK_Control, kVK_Option, kVK_Command, kVK_Shift].contains(tap.key) ? L("left") : L("right")
+        return L("Double-tap \(side) \(symbol)")
+    }
+}
 
 /// The general clipboard saved whole, so it can be put back after the app borrows it for a copy or a paste.
 struct SavedClipboard {
@@ -208,7 +246,7 @@ struct Place {
     func same(as other: Place) -> Bool { pid == other.pid && Field.same(window, other.window) }
 }
 
-/// Double-tap left Control in any app.
+/// The draft translation's shortcut in any app (DraftTrigger).
 @MainActor final class DraftTranslator {
     enum Mode: String { case box, selection }
     enum Outcome { case kept, dispatched, replaced, copied }
@@ -375,8 +413,8 @@ struct Place {
 
     // MARK: The shortcut
 
-    /// Every event from someone else, seen by the selection watcher's tap: double-tap left Control starts a
-    /// translation, and any click or key while one runs or can be undone counts as an edit.
+    /// Every event from someone else, seen by the selection watcher's tap: a double tap of the key chosen in
+    /// Settings starts a translation, and any click or key while one runs or can be undone counts as an edit.
     func observe(_ type: CGEventType, _ event: CGEvent) {
         let onStatusItem = type == .leftMouseDown && (statusItemFrame()?.contains(event.location) ?? false)
         if onStatusItem { draftAtClick = (Place.now(), Field.value(Field.focused(search: false))?.count) }
@@ -395,14 +433,20 @@ struct Place {
                 if type == .keyDown, ![36, 125, 126].contains(event.getIntegerValueField(.keyboardEventKeycode)) { lastEditingKey = inputVersion }
             }
         }
-        guard type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Control) else {
+        // Twixt's own windows are left alone, so Settings can record a double tap.
+        guard type == .flagsChanged, let tap = DraftTrigger.chosen.tap,
+              event.getIntegerValueField(.keyboardEventKeycode) == Int64(tap.key),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier != getpid() else {
             pressedAt = nil; lastRelease = nil
             return
         }
+        // The modifier flags have the same bits in AppKit and Quartz.
+        let flag = CGEventFlags(rawValue: UInt64(tap.modifier.rawValue))
         let flags = event.flags, now = Double(event.timestamp) / 1e9
-        if !flags.intersection([.maskCommand, .maskShift, .maskAlternate, .maskSecondaryFn]).isEmpty {
+        let others = CGEventFlags([.maskCommand, .maskShift, .maskAlternate, .maskControl, .maskSecondaryFn]).subtracting(flag)
+        if !flags.intersection(others).isEmpty {
             pressedAt = nil; lastRelease = nil
-        } else if flags.contains(.maskControl) {
+        } else if flags.contains(flag) {
             pressedAt = now
         } else if let pressedAt, now - pressedAt <= 0.30 {
             if let lastRelease, now - lastRelease <= 0.45 {
@@ -417,6 +461,9 @@ struct Place {
             pressedAt = nil; lastRelease = nil
         }
     }
+
+    /// The custom key combination chosen in Settings was pressed; it never reaches the app in front.
+    func shortcutPressed() { run() }
 
     private func run() {
         if busy { note("busy"); return say(L("Still translating the last one")) }

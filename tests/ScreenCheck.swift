@@ -166,6 +166,9 @@ final class Page:NSView {
             CFPreferencesSetAppValue("AppleLanguages" as CFString,["zh-Hans"] as CFArray,bundle as CFString)
             // The settings check turns the selection button off; every other scenario starts with it on.
             CFPreferencesSetAppValue("SelectionButton" as CFString,nil,bundle as CFString)
+            // The draft shortcut is the standard double tap of left Control, except writesel, which checks another key.
+            CFPreferencesSetAppValue("DraftTrigger" as CFString,scenario=="writesel" ? ("rightOption" as CFString) : nil,bundle as CFString)
+            CFPreferencesSetAppValue("DraftShortcut" as CFString,nil,bundle as CFString)
             CFPreferencesAppSynchronize(bundle as CFString)
         }
         if selectionScenarios.contains(scenario) {
@@ -293,7 +296,7 @@ final class Page:NSView {
                 sample.setSelectedRange(scenario=="write" ? NSRange(location:whole,length:0) : (sample.string as NSString).range(of:firstText))
                 step="written"
                 quiet(2.1)
-                after(0.3){ self.doubleControl() }
+                after(0.3){ self.scenario=="writesel" ? self.doubleTap(61,.maskAlternate) : self.doubleTap(59,.maskControl) }
             } else if scenario=="select" {
                 step="button"
                 quiet(0.95)
@@ -332,7 +335,7 @@ final class Page:NSView {
             let expected=draft.replacingOccurrences(of:firstText,with:"TEST ZH-HANS "+firstText)
             guard sample.string==expected else{return}
             guard frontPID==mine else{finish("FAIL the reader took the focus");return}
-            log(scenario=="writesel" ? "PASS double-tapping left Control replaces only the selected sentence"
+            log(scenario=="writesel" ? "PASS double-tapping right Option, chosen in Settings, replaces only the selected sentence"
                                      : "PASS double-tapping left Control replaces the whole draft")
             if scenario=="writeundo" { step="undo-note";quiet(1.0);return }
             // Clicked as a person would, so the app sees the draft before its menu takes the focus.
@@ -380,14 +383,14 @@ final class Page:NSView {
         default: break
         }
     }
-    /// Two quick presses of the left Control key, as the hardware reports them.
-    func doubleControl(){
+    /// Two quick presses of one modifier key (left Control is 59, right Option 61), as the hardware reports them.
+    func doubleTap(_ code:CGKeyCode,_ flag:CGEventFlags){
         for (delay,down) in [(0.0,true),(0.08,false),(0.2,true),(0.28,false)] {
             after(delay){
                 guard self.safe() else{return}
-                let e=CGEvent(keyboardEventSource:nil,virtualKey:59,keyDown:down)
+                let e=CGEvent(keyboardEventSource:nil,virtualKey:code,keyDown:down)
                 e?.type = .flagsChanged
-                e?.flags = down ? .maskControl : []
+                e?.flags = down ? flag : []
                 e?.post(tap:.cghidEventTap)
             }
         }
@@ -573,6 +576,28 @@ final class Page:NSView {
             let target=(try? String(contentsOf:checkKeys.appendingPathComponent("target"),encoding:.utf8))?.trimmingCharacters(in:.whitespacesAndNewlines)
             guard target=="JA" else{return}
             log("PASS typing ri and pressing Return picks 日语 as their language")
+            // The draft shortcut is recorded like the screenshot's: a double tap, then a key combination.
+            guard let w=settingsWindow(pid),let field=labelled("输入翻译快捷键",in:w),attr(field,"AXValue") as? String=="连按两下左 ⌃" else{
+                let shown=settingsWindow(pid).flatMap { labelled("输入翻译快捷键",in:$0) }.flatMap { attr($0,"AXValue") as? String } ?? "none"
+                finish("FAIL the draft shortcut shows "+shown);return
+            }
+            step="draft-tap-recording";press(field)
+        case ("settings","draft-tap-recording"):
+            guard let w=settingsWindow(pid),let field=labelled("输入翻译快捷键",in:w),attr(field,"AXValue") as? String=="正在录入" else{return}
+            step="draft-tap";doubleTap(61,.maskAlternate)
+        case ("settings","draft-tap"):
+            guard fixtureDefault("DraftTrigger") as? String=="rightOption",let w=settingsWindow(pid),let field=labelled("输入翻译快捷键",in:w),
+                  attr(field,"AXValue") as? String=="连按两下右 ⌥" else{return}
+            log("PASS a double tap of right Option is recorded as the draft shortcut")
+            step="draft-recording";press(field)
+        case ("settings","draft-recording"):
+            guard let w=settingsWindow(pid),let field=labelled("输入翻译快捷键",in:w),attr(field,"AXValue") as? String=="正在录入" else{return}
+            step="draft-combo";key(37,[.maskControl,.maskAlternate])
+        case ("settings","draft-combo"):
+            guard fixtureDefault("DraftTrigger") as? String=="custom",let saved=fixtureDefault("DraftShortcut") as? Data,
+                  let combo=try? JSONSerialization.jsonObject(with:saved) as? [String:Any],combo["keyCode"] as? Int==37,combo["key"] as? String=="L",
+                  let w=settingsWindow(pid),let field=labelled("输入翻译快捷键",in:w),attr(field,"AXValue") as? String=="⌃⌥L" else{return}
+            log("PASS Control-Option-L replaces it as the draft shortcut")
             finish("PASS scenario settings")
         case ("keys","window"):
             guard own,let w=settingsWindow(pid),let tab=paneButton("DeepL",in:w) else{return}

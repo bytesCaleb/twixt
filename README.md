@@ -41,9 +41,10 @@ into theirs. The buttons in the corner read it aloud and copy it.
   <img src="docs/images/draft.gif" width="760" alt="A Chinese draft in a chat box becomes English after a double tap of the left Control key, with a Replaced note under the caret. Then an English draft becomes Chinese the same way.">
 </p>
 
-Double-tap the left **Control** key in any text box, WeChat included. The whole draft, or only the part you
-selected, is replaced in place. Twixt picks the direction: a draft in your language goes
-into theirs, and one already in theirs comes back into yours, so you can check what you are about to send.
+Double-tap the left **Control** key in any text box, WeChat included, or record a shortcut of your own in
+Settings: any key combination, or a double tap of another modifier key. The whole draft, or only the part you
+selected, is replaced in place. Twixt picks the direction: a draft in your language goes into theirs, and one
+already in theirs comes back into yours, so you can check what you are about to send.
 **Restore Original** puts the draft back, and your clipboard is left as it was.
 
 ### Screenshots, translated in place
@@ -102,7 +103,7 @@ Requirements: macOS 14 or later; Apple's backup translation needs macOS 26.
 | --- | --- |
 | Translate a selection | Click **文A** beside it, or Option-right-click it |
 | Look up a word | Click it in the original under a translation |
-| Translate your draft | Double-tap left **Control** in the text box (select part of it to translate only that) |
+| Translate your draft | Double-tap left **Control** in the text box (select part of it to translate only that; change the shortcut in Settings) |
 | Undo a draft translation | **Restore Original**, beside the caret or in the menu bar |
 | Take a screenshot | **Control-Option-S** (change it in Settings) |
 | Switch a translated screenshot to its original | **Space** |

@@ -4,14 +4,20 @@ import Charts
 import SwiftUI
 import Translation
 
-/// Click to record, press a combination with Control, Option or Command to
-/// save it, Esc or leaving the window to cancel.
+/// Click to record, press a combination with Control, Option or Command to save it, Esc or leaving the window to
+/// cancel. Given tap, a double tap of one modifier key is a shortcut too: the draft translation's.
 struct ShortcutField: View {
-    @ObservedObject var settings: ScreenshotShortcut
+    @ObservedObject var settings: GlobalShortcut
+    /// What accessibility calls the field: "Screenshot Shortcut".
+    let name: String
+    var tap: Binding<DraftTrigger>? = nil
     @State private var recording = false
     @State private var held = ""
     @State private var hint = ""
     @State private var monitor: Any?
+    @State private var taps = DoubleTap()
+
+    private var shown: String { tap?.wrappedValue.label ?? settings.combo.label }
 
     private static func symbols(_ flags: NSEvent.ModifierFlags) -> String {
         [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
@@ -21,7 +27,7 @@ struct ShortcutField: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
             Button(action: { recording ? stop(cancelled: true) : start() }) {
-                Text(recording ? (held.isEmpty ? L("Type Shortcut") : held) : settings.combo.label)
+                Text(recording ? (held.isEmpty ? L("Type Shortcut") : held) : shown)
                     .font(.system(size: 13, weight: recording ? .regular : .medium))
                     .foregroundStyle(recording && held.isEmpty ? Color.secondary : Color.primary)
                     .frame(minWidth: 92, minHeight: 22)
@@ -33,8 +39,8 @@ struct ShortcutField: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Screenshot Shortcut")
-            .accessibilityValue(recording ? L("Recording") : settings.combo.label)
+            .accessibilityLabel(Text(name))
+            .accessibilityValue(recording ? L("Recording") : shown)
             let message = recording ? hint : settings.problem
             if !message.isEmpty {
                 Text(message).font(.caption).foregroundStyle(.red)
@@ -50,6 +56,7 @@ struct ShortcutField: View {
         settings.problem = ""
         hint = ""
         held = ""
+        taps.reset()
         recording = true
         settings.recording(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
@@ -61,18 +68,24 @@ struct ShortcutField: View {
         let mods = event.modifierFlags.intersection([.control, .option, .shift, .command])
         if event.type == .flagsChanged {
             held = Self.symbols(mods)
+            if let tap, let key = taps.take(event), let picked = DraftTrigger(tapping: Int(key)) {
+                tap.wrappedValue = picked
+                stop(cancelled: true)
+            }
             return event
         }
+        taps.reset()
         if event.keyCode == 53 && mods.isEmpty {
             stop(cancelled: true)
             return nil
         }
         if mods.intersection([.control, .option, .command]).isEmpty {
-            hint = L("Include ⌃, ⌥ or ⌘")
+            hint = tap == nil ? L("Include ⌃, ⌥ or ⌘") : L("Include ⌃, ⌥ or ⌘, or double-tap a modifier key")
             return nil
         }
         settings.choose(keyCode: event.keyCode, modifiers: mods,
-                        key: ScreenshotShortcut.keyName(event.keyCode, characters: event.charactersIgnoringModifiers))
+                        key: GlobalShortcut.keyName(event.keyCode, characters: event.charactersIgnoringModifiers))
+        if let tap, settings.problem.isEmpty { tap.wrappedValue = .custom }
         stop(cancelled: false)
         return nil
     }
@@ -85,6 +98,33 @@ struct ShortcutField: View {
         held = ""
         hint = ""
         if cancelled { settings.recording(false) }
+    }
+}
+
+/// Notices a double tap of one modifier key while a shortcut is recorded: pressed and let go twice, quickly,
+/// with nothing else pressed.
+private struct DoubleTap {
+    private var key: UInt16?
+    private var pressedAt: TimeInterval?
+    private var releasedAt: TimeInterval?
+
+    mutating func reset() { key = nil; pressedAt = nil; releasedAt = nil }
+
+    /// The key, on its second tap.
+    mutating func take(_ event: NSEvent) -> UInt16? {
+        guard let modifier = DraftTrigger(tapping: Int(event.keyCode))?.tap?.modifier else { reset(); return nil }
+        let mods = event.modifierFlags.intersection([.control, .option, .shift, .command])
+        if mods == modifier {
+            if key != event.keyCode { key = event.keyCode; releasedAt = nil }
+            pressedAt = event.timestamp
+        } else if mods.isEmpty, key == event.keyCode, let pressedAt, event.timestamp - pressedAt <= 0.30 {
+            self.pressedAt = nil
+            if let releasedAt, event.timestamp - releasedAt <= 0.45 { reset(); return event.keyCode }
+            releasedAt = event.timestamp
+        } else {
+            reset()
+        }
+        return nil
     }
 }
 
@@ -234,7 +274,7 @@ enum UsageDays {
 
 /// The usual Mac settings window: a toolbar button per pane, the window titled
 /// after the pane and sized to fit it.
-@MainActor func makeSettingsWindow(languages: Languages, keys: KeyRing, shortcut: ScreenshotShortcut) -> NSWindow {
+@MainActor func makeSettingsWindow(languages: Languages, keys: KeyRing, shortcut: GlobalShortcut) -> NSWindow {
     let tabs = SettingsTabs()
     tabs.tabStyle = .toolbar
     // No crossfade: on macOS 26 a pane faded in the first time is laid out under the toolbar, and its scroll
@@ -289,11 +329,12 @@ private final class SettingsTabs: NSTabViewController {
 
 private struct GeneralSettings: View {
     @ObservedObject var languages: Languages
-    @ObservedObject var shortcut: ScreenshotShortcut
+    @ObservedObject var shortcut: GlobalShortcut
     @AppStorage(HistoryStore.keepDaysKey) private var keepDays = 30
     @AppStorage("TranslateOnRelease") private var translateOnRelease = false
     @AppStorage(ShotPreview.enabledKey) private var showPreview = true
     @AppStorage(SelectionWatcher.enabledKey) private var selectionButton = true
+    @AppStorage(DraftTrigger.saved) private var draftTrigger = DraftTrigger.leftControl
     @State private var interface = InterfaceLanguage.chosen
     @State private var openAtLogin = LoginItem.on
     @State private var languageList = Language.sorted(Language.all)
@@ -301,7 +342,7 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section("Screenshot") {
-                LabeledContent("Shortcut") { ShortcutField(settings: shortcut) }
+                LabeledContent("Shortcut") { ShortcutField(settings: shortcut, name: L("Screenshot Shortcut")) }
                 Toggle("Translate on release", isOn: $translateOnRelease)
                     .accessibilityLabel("Translate on release")
                 Toggle("Show preview after capture", isOn: $showPreview)
@@ -310,6 +351,12 @@ private struct GeneralSettings: View {
             Section("Selection") {
                 Toggle("Show translate button on selected text", isOn: $selectionButton)
                     .accessibilityLabel("Show translate button on selected text")
+            }
+            Section("Drafts") {
+                LabeledContent("Shortcut") {
+                    ShortcutField(settings: GlobalShortcut.draft, name: L("Draft Translation Shortcut"), tap: $draftTrigger)
+                }
+                .onChange(of: draftTrigger) { GlobalShortcut.draft.enable(draftTrigger == .custom) }
             }
             Section("Languages") {
                 LanguagePicker(title: L("My language"), selection: languages.preferred, codes: languageList,

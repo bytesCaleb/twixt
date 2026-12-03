@@ -161,7 +161,7 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
     private var settings: NSWindow?
     private var historyWindow: NSWindow?
     private var statusMenu: StatusMenu?
-    private let shortcut = ScreenshotShortcut.shared
+    private let shortcut = GlobalShortcut.screenshot
     private let grabber = ScreenGrabber()
     private var screenshotRecord: UUID?
     private var task: Task<Void, Never>?
@@ -239,7 +239,9 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
         }
         selection.start()
         shortcut.onPress = { [weak self] in self?.screenshot() }
-        shortcut.activate()
+        shortcut.enable(true)
+        GlobalShortcut.draft.onPress = { [weak self] in self?.writer.shortcutPressed() }
+        GlobalShortcut.draft.enable(DraftTrigger.chosen == .custom)
         grabber.prepare()
         statusMenu = StatusMenu(keys: keys, history: history, shortcut: shortcut, writer: writer,
                                 screenshot: { [weak self] in self?.screenshot() },

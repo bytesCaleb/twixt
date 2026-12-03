@@ -1,5 +1,13 @@
 # Twixt changes
 
+## 1.6.7 (2026-12-03)
+
+- The draft translation's shortcut can be changed in Settings → General → Drafts, recorded the way the
+  screenshot shortcut is: any key combination with ⌃, ⌥ or ⌘, or a double tap of one modifier key (Control,
+  Option, Command or Shift, left or right). A double tap of left Control stays the default. The screenshot
+  and draft shortcuts can't share a combination; Settings says which one already has it.
+- A double tap of the draft shortcut in Twixt's own windows does nothing, so Settings can record one.
+
 ## 1.6.6 (2026-12-03)
 
 - Draft translation works in the ChatGPT and Codex app again. Like other Chromium-based apps, it shows the text
