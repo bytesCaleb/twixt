@@ -10,13 +10,7 @@ enum SystemTranslation {
     struct Unavailable: Error {}
 
     /// A DeepL language code as a system language: ZH-HANS as zh-Hans, EN-GB as en-GB, JA as ja.
-    static func language(_ code: String) -> Locale.Language {
-        let parts = code.split(separator: "-").map(String.init)
-        guard let base = parts.first?.lowercased() else { return Locale.Language(identifier: code) }
-        guard parts.count == 2 else { return Locale.Language(identifier: base) }
-        let rest = parts[1].count == 4 ? parts[1].capitalized : parts[1].uppercased()
-        return Locale.Language(identifier: base + "-" + rest)
-    }
+    static func language(_ code: String) -> Locale.Language { Locale.Language(identifier: Language.tag(code)) }
 
     static var supported: Bool {
         if #available(macOS 26, *) { return true }
@@ -250,12 +244,13 @@ private enum Dictionaries {
         synthesizer.delegate = self
     }
 
-    /// The voice's language for a DeepL language code.
+    /// The voice's language for a DeepL language code: the usual region where macOS's voices name one, else the
+    /// code's own tag (en-GB, pt-BR, es-419, nb).
     static func voice(_ code: String) -> String {
         switch code.uppercased() {
         case "ZH-HANS", "ZH": "zh-CN"
         case "ZH-HANT": "zh-TW"
-        case "EN-GB": "en-GB"
+        case "YUE": "zh-HK"
         case "EN-US", "EN": "en-US"
         case "JA": "ja-JP"
         case "KO": "ko-KR"
@@ -263,23 +258,24 @@ private enum Dictionaries {
         case "DE": "de-DE"
         case "ES": "es-ES"
         case "PT-PT", "PT": "pt-PT"
-        default: code.lowercased()
+        default: Language.tag(code)
         }
     }
 
     /// The best installed voice for a DeepL language code: Premium, then Enhanced (in that region, then in
-    /// another region of the same language), then the system's own voice for it. Novelty voices and the
-    /// Eloquence character voices are never used.
+    /// another region of the same language), then the system's own voice for it, then any voice of the language.
+    /// Novelty voices and the Eloquence character voices are never used.
     static func bestVoice(for code: String) -> AVSpeechSynthesisVoice? {
-        let language = voice(code), base = String(language.prefix(2))
+        let language = voice(code), base = String(language.split(separator: "-")[0])
         let usable = AVSpeechSynthesisVoice.speechVoices().filter {
-            !$0.identifier.contains(".eloquence.") && !$0.voiceTraits.contains(.isNoveltyVoice) && $0.language.hasPrefix(base)
+            !$0.identifier.contains(".eloquence.") && !$0.voiceTraits.contains(.isNoveltyVoice)
+                && ($0.language == base || $0.language.hasPrefix(base + "-"))
         }
         func finest(_ voices: [AVSpeechSynthesisVoice]) -> AVSpeechSynthesisVoice? {
             voices.filter { $0.quality != .default }.max { $0.quality.rawValue < $1.quality.rawValue }
         }
         return finest(usable.filter { $0.language == language }) ?? finest(usable)
-            ?? AVSpeechSynthesisVoice(language: language) ?? usable.first { $0.language == language }
+            ?? AVSpeechSynthesisVoice(language: language) ?? usable.first { $0.language == language } ?? usable.first
     }
 
     func toggle(_ text: String, language code: String) {

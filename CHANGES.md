@@ -1,5 +1,21 @@
 # Twixt changes
 
+## 1.6.6 (2026-12-03)
+
+- Draft translation works in the ChatGPT and Codex app again. Like other Chromium-based apps, it shows the text
+  boxes on its pages to accessibility only while an assistive app is around, and stops a while later; 1.6.5
+  found the message box only while something else kept the app awake. Twixt now wakes it the way Chromium
+  expects, by asking for the app's role, and waits up to a second for the text box to appear. The same goes
+  for Chrome, Slack and other Chromium-based apps.
+- My language and Their language offer every language DeepL translates into: 120 today instead of 10. Each
+  opens a list with a search field that finds a language by its name in English or Chinese, its own name,
+  pinyin or its code; Up and Down move, Return picks. Twixt asks DeepL for its current list at most once a
+  week, as Settings opens, and otherwise keeps the one it has.
+- Screenshot text recognition and reading aloud follow: text recognition is told both languages when macOS
+  reads them both and otherwise finds the languages itself, and reading aloud uses any voice of a language
+  when none is installed for its region.
+- When DeepL can't translate into the chosen language, Twixt says so and suggests choosing another in Settings.
+
 ## 1.6.5 (2026-12-02)
 
 - Draft translation works in the ChatGPT and Codex app. Like some other Chromium-based apps, it doesn't tell

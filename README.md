@@ -108,8 +108,9 @@ Requirements: macOS 14 or later; Apple's backup translation needs macOS 26.
 | Switch a translated screenshot to its original | **Space** |
 | Close whatever Twixt shows | **Esc** |
 
-Languages: Chinese (Simplified and Traditional), English (UK and US), Japanese, Korean, French, German, Spanish
-and Portuguese. Pick yours and theirs in Settings. The interface is in English and Chinese.
+Languages: every one DeepL translates into, over a hundred from Acehnese to Zulu. Pick yours and theirs in
+Settings, where a search finds a language by its name in English or Chinese, its own name, pinyin or its code.
+The interface is in English and Chinese.
 
 ### Links
 
@@ -123,7 +124,8 @@ For Shortcuts, Raycast, PopClip and the like:
 ## Privacy
 
 - Text you translate goes to DeepL (api.deepl.com, or api-free.deepl.com for a free key) with your own key, or
-  stays on your Mac with Apple's translation. Twixt connects to nothing else.
+  stays on your Mac with Apple's translation. Once a week at most, as Settings opens, Twixt also asks DeepL
+  which languages it translates into. Twixt connects to nothing else.
 - Text in screenshots is read on your Mac. Dictionary entries and reading aloud use macOS's own dictionaries and
   voices.
 - DeepL keys, the language pair and History are kept in ~/Library/Application Support/Twixt, readable only by

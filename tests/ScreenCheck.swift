@@ -554,6 +554,25 @@ final class Page:NSView {
         case ("settings","selection"):
             guard fixtureDefault("SelectionButton") as? Bool==false else{return}
             log("PASS the selection button is the app's own setting")
+            // Their language is picked from the searchable list; finish puts the pair back for the other checks.
+            guard let w=settingsWindow(pid),let picker=labelled("对方的语言",in:w) else{finish("FAIL no pop-up for their language");return}
+            for name in ["mine","target"] {
+                savedPair.updateValue(try? String(contentsOf:checkKeys.appendingPathComponent(name),encoding:.utf8),forKey:name)
+            }
+            step="languages";press(picker)
+        case ("settings","languages"):
+            guard let focused=attr(AXUIElementCreateApplication(pid),"AXFocusedUIElement"),
+                  attr(focused as! AXUIElement,"AXSubrole") as? String=="AXSearchField" else{return}
+            log("PASS the language list opens with its search field taking the keyboard")
+            step="search";type("ri")
+        case ("settings","search"):
+            guard let focused=attr(AXUIElementCreateApplication(pid),"AXFocusedUIElement"),
+                  attr(focused as! AXUIElement,"AXValue") as? String=="ri" else{return}
+            step="pick";after(0.3){self.key(36)}
+        case ("settings","pick"):
+            let target=(try? String(contentsOf:checkKeys.appendingPathComponent("target"),encoding:.utf8))?.trimmingCharacters(in:.whitespacesAndNewlines)
+            guard target=="JA" else{return}
+            log("PASS typing ri and pressing Return picks 日语 as their language")
             finish("PASS scenario settings")
         case ("keys","window"):
             guard own,let w=settingsWindow(pid),let tab=paneButton("DeepL",in:w) else{return}

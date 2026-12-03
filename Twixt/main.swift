@@ -1,56 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
-import NaturalLanguage
 import SnipSnapKit
 import SwiftUI
-
-struct Language: Identifiable, Hashable {
-    let id: String
-    let label: String
-    static let supported = [
-        Language(id: "ZH-HANS", label: L("Chinese (Simplified)")), Language(id: "EN-GB", label: L("English (UK)")),
-        Language(id: "ZH-HANT", label: L("Chinese (Traditional)")), Language(id: "EN-US", label: L("English (US)")),
-        Language(id: "JA", label: L("Japanese")), Language(id: "KO", label: L("Korean")),
-        Language(id: "FR", label: L("French")), Language(id: "DE", label: L("German")),
-        Language(id: "ES", label: L("Spanish")), Language(id: "PT-PT", label: L("Portuguese"))
-    ]
-    static func contains(_ code: String) -> Bool { supported.contains { $0.id == code } }
-    static func family(_ code: String) -> String {
-        code.split(separator: "-").first.map { $0.uppercased() } ?? ""
-    }
-    /// The first language whose family differs from code: from candidates, else from the supported list.
-    static func other(than code: String, from candidates: [String] = []) -> String {
-        (candidates + supported.map(\.id)).first { family($0) != family(code) }!
-    }
-    /// The languages macOS is set to, as DeepL codes, in the user's order. The global list is read, since
-    /// an interface language picked in Settings replaces this app's own list.
-    static func fromSystem() -> [String] {
-        let global = CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication,
-                                            kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
-        return (global ?? Locale.preferredLanguages).compactMap { identifier in
-            let language = Locale(identifier: identifier).language
-            guard let base = language.languageCode?.identifier.uppercased() else { return nil }
-            let region = language.region?.identifier ?? ""
-            let code: String
-            switch base {
-            case "ZH": code = language.script?.identifier == "Hant" || ["TW", "HK", "MO"].contains(region) ? "ZH-HANT" : "ZH-HANS"
-            case "EN": code = region == "US" ? "EN-US" : "EN-GB"
-            case "PT": code = "PT-PT"
-            default: code = base
-            }
-            return contains(code) ? code : nil
-        }
-    }
-    /// Text already in the reader's own language goes into the other one of the pair.
-    static func target(for text: String, preferred: String, writing: String) -> String {
-        // Check the original string locally. DeepL independently detects the source for its request.
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(String(text.prefix(1500)))
-        guard let detected = recognizer.dominantLanguage?.rawValue,
-              family(detected) == family(preferred) else { return preferred }
-        return family(writing) != family(preferred) ? writing : other(than: preferred)
-    }
-}
 
 /// Twixt's own folder: the DeepL keys, the language pair and History. The check build keeps its own.
 let supportFolder: URL = {
@@ -60,33 +11,6 @@ let supportFolder: URL = {
     return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Twixt")
     #endif
 }()
-
-/// The two languages every translation moves between, kept as files beside the keys:
-/// "mine", and "target", the language of the people being written to.
-enum LanguagePair {
-    private static func file(_ name: String) -> URL { supportFolder.appendingPathComponent(name) }
-    private static func read(_ name: String) -> String? {
-        let value = (try? String(contentsOf: file(name), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        return value.flatMap { Language.contains($0) ? $0 : nil }
-    }
-
-    /// The saved choices first, then the languages macOS is set to.
-    static func load() -> (mine: String, other: String) {
-        let system = Language.fromSystem()
-        let other = read("target")
-        var mine = read("mine") ?? other.map { Language.other(than: $0, from: system) } ?? system.first ?? Language.supported[0].id
-        if let other, Language.family(other) == Language.family(mine) { mine = Language.other(than: other, from: system) }
-        return (mine, other ?? Language.other(than: mine, from: system))
-    }
-
-    static func save(mine: String, other: String) {
-        try? FileManager.default.createDirectory(at: supportFolder, withIntermediateDirectories: true,
-                                                 attributes: [.posixPermissions: 0o700])
-        for (name, value) in [("mine", mine), ("target", other)] where read(name) != value {
-            try? Data((value + "\n").utf8).write(to: file(name), options: .atomic)
-        }
-    }
-}
 
 struct Reply: Decodable {
     /// system marks a translation made on this Mac by Apple's translation, when DeepL couldn't answer.
@@ -169,6 +93,8 @@ private func translateBatch(_ texts: [String], to target: String, key: String) a
         if let result = try? JSONDecoder().decode(Reply.self, from: data), result.translations.count == texts.count,
            result.translations.allSatisfy({ !$0.text.isEmpty }) { return result.translations }
         throw ReaderError(message: L("No translation came back. Try again."))
+    case 400 where String(decoding: data, as: UTF8.self).localizedCaseInsensitiveContains("target_lang"):
+        throw ReaderError(message: L("DeepL can't translate into \(Language.name(target)) yet. Choose another language in Settings."))
     case 403: throw KeyRejected(reason: ReaderError(message: L("The DeepL key is invalid")))
     case 429: throw ReaderError(message: L("Too many requests. Try again shortly."))
     case 456: throw KeyRejected(reason: ReaderError(message: L("Every DeepL key is out of quota")))

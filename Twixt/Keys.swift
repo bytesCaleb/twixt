@@ -16,9 +16,9 @@ enum KeyPool {
     /// Free keys end in ":fx" and go to DeepL's free API.
     static func isFree(_ key: String) -> Bool { key.hasSuffix(":fx") }
 
-    /// A request to DeepL's API (path: "translate", "usage") with the key.
-    static func request(_ path: String, key: String) -> URLRequest {
-        var request = URLRequest(url: URL(string: "https://" + (isFree(key) ? "api-free.deepl.com" : "api.deepl.com") + "/v2/" + path)!)
+    /// A request to DeepL's API (path: "translate", "usage", or with version 3 "languages?…") with the key.
+    static func request(_ path: String, key: String, version: Int = 2) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://" + (isFree(key) ? "api-free.deepl.com" : "api.deepl.com") + "/v\(version)/" + path)!)
         request.setValue("DeepL-Auth-Key " + key, forHTTPHeaderField: "Authorization")
         return request
     }

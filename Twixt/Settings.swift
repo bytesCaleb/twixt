@@ -296,6 +296,7 @@ private struct GeneralSettings: View {
     @AppStorage(SelectionWatcher.enabledKey) private var selectionButton = true
     @State private var interface = InterfaceLanguage.chosen
     @State private var openAtLogin = LoginItem.on
+    @State private var languageList = Language.sorted(Language.all)
 
     var body: some View {
         Form {
@@ -311,14 +312,11 @@ private struct GeneralSettings: View {
                     .accessibilityLabel("Show translate button on selected text")
             }
             Section("Languages") {
-                Picker("My language", selection: Binding(get: { languages.preferred }, set: languages.setPreferred)) {
-                    ForEach(Language.supported) { Text($0.label).tag($0.id) }
-                }
-                Picker("Their language", selection: Binding(get: { languages.alternate }, set: languages.setAlternate)) {
-                    ForEach(Language.supported.filter { Language.family($0.id) != Language.family(languages.preferred) }) {
-                        Text($0.label).tag($0.id)
-                    }
-                }
+                LanguagePicker(title: L("My language"), selection: languages.preferred, codes: languageList,
+                               choose: languages.setPreferred)
+                LanguagePicker(title: L("Their language"), selection: languages.alternate,
+                               codes: languageList.filter { Language.family($0) != Language.family(languages.preferred) },
+                               choose: languages.setAlternate)
                 BackupTranslationRow(mine: languages.preferred, other: languages.alternate)
                 ReadingVoiceRow(language: languages.alternate)
             }
@@ -341,6 +339,7 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        .task { if await Language.refresh() { languageList = Language.sorted(Language.all) } }
     }
 }
 

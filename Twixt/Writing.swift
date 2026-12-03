@@ -92,10 +92,45 @@ enum Field {
         if let element = AX.focused() { return element }
         guard let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid() else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
+        // Asked for its role, a Chromium-based app keeps its pages' text boxes visible (see wake).
+        _ = AX.string(root, kAXRoleAttribute)
         let own = AX.element(root, kAXFocusedUIElementAttribute)
         if let own, textBox(own) { return own }
         guard search, let window = AX.element(root, kAXFocusedWindowAttribute) else { return own }
         return focusedBox(in: window) ?? own
+    }
+
+    /// Chromium-based apps (Chrome, Slack, the ChatGPT and Codex app) leave their pages out of accessibility until
+    /// an assistive app turns up, and drop them again a while later. Being asked for its role is the sign every
+    /// one of them takes; Electron also has a switch of its own. The text boxes appear a moment after.
+    /// True when the app is one of them, so its text box is worth waiting for.
+    static func wake(_ app: NSRunningApplication) -> Bool {
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        _ = AX.string(root, kAXRoleAttribute)
+        let manual = AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
+        return manual || chromium(app)
+    }
+
+    /// Whether there is something to translate in front: an editable text box, or selected text.
+    static func ready() -> Bool {
+        let element = focused()
+        return editable(element) || !(selection(element).text ?? "").isEmpty
+    }
+
+    private static var chromiumApps = [String: Bool]()
+    /// Whether an app is built on Chromium: Chromium's renderer helper or crash handler sits beside its frameworks
+    /// (Electron) or in a framework's Helpers (Chrome, and apps built like it, such as the ChatGPT and Codex app).
+    private static func chromium(_ app: NSRunningApplication) -> Bool {
+        guard let frameworks = app.bundleURL?.appendingPathComponent("Contents/Frameworks") else { return false }
+        if let known = chromiumApps[frameworks.path] { return known }
+        func helpers(_ folder: URL) -> Bool {
+            ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+                .contains { $0.hasSuffix("(Renderer).app") || $0.hasSuffix("crashpad_handler") }
+        }
+        let found = helpers(frameworks) || ((try? FileManager.default.contentsOfDirectory(atPath: frameworks.path)) ?? [])
+            .contains { $0.hasSuffix(".framework") && helpers(frameworks.appendingPathComponent($0).appendingPathComponent("Helpers")) }
+        chromiumApps[frameworks.path] = found
+        return found
     }
     private static func textBox(_ element: AXUIElement) -> Bool {
         ["AXTextField", "AXTextArea", "AXComboBox"].contains(AX.string(element, kAXRoleAttribute) ?? "")
@@ -420,10 +455,12 @@ struct Place {
         let app = NSWorkspace.shared.frontmostApplication
         let isWeChat = app?.bundleIdentifier == "com.tencent.xinWeChat"
         if isWeChat && place.window == nil { return stop(L("Open a WeChat chat first"), .box, "WeChat window missing") }
-        // Chrome and Electron apps show their text boxes only once asked to.
-        if !isWeChat, !retried, !writable, (selected ?? "").isEmpty, let app,
-           AXUIElementSetAttributeValue(AXUIElementCreateApplication(app.processIdentifier), "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success {
-            return Wait.after(0.18) { [weak self] in
+        // Chromium-based apps show their text boxes only once woken, a moment later.
+        if !isWeChat, !retried, !writable, (selected ?? "").isEmpty, let app, Field.wake(app) {
+            return Wait.poll(1, { [weak self] in
+                guard let self, version == inputVersion, place.same(as: Place.now()) else { return true }
+                return Field.ready()
+            }) { [weak self] _ in
                 guard let self else { return }
                 if version != inputVersion || !place.same(as: Place.now()) { return stop(L("The cursor moved. Try again."), .box, "capture cancelled") }
                 start(retried: true)
@@ -614,7 +651,7 @@ struct Place {
             return stop(L("Couldn't read the selection. Select it again."), .selection, "unreadable selection")
         }
         if writable, let value, (range?.length == 0) || selected == "" { return send(.box, value) }
-        stop(L("Click into a text field or select text first"), .selection, "unknown scope")
+        stop(L("Click into a text field or select text first"), .selection, retried ? "unknown scope after waking" : "unknown scope")
     }
 
     /// Kept for the menu's Restore Original. Whether it can still run is decided as the menu opens: any edit

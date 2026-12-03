@@ -15,20 +15,32 @@ enum ScreenText {
         recognition.usesLanguageCorrection = true
         recognition.automaticallyDetectsLanguage = true
         let supported = try recognition.supportedRecognitionLanguages()
-        // Vision names languages its own way and reads English as en-US whatever the variant.
-        let vision = ["ZH-HANS": "zh-Hans", "ZH-HANT": "zh-Hant", "EN-GB": "en-US", "EN-US": "en-US",
-                      "JA": "ja-JP", "KO": "ko-KR", "FR": "fr-FR", "DE": "de-DE", "ES": "es-ES", "PT-PT": "pt-BR"]
         let pair = LanguagePair.load()
-        let desired = [vision[pair.mine], vision[pair.other]].compactMap { $0 }
-        var languages = [String]()
-        for code in desired where supported.contains(code) && !languages.contains(code) { languages.append(code) }
-        if !languages.isEmpty { recognition.recognitionLanguages = languages }
+        // Both languages when Vision reads both; otherwise it is left to find the languages itself.
+        let languages = [pair.mine, pair.other].compactMap { vision($0, among: supported) }
+        if languages.count == 2 { recognition.recognitionLanguages = languages }
         try VNImageRequestHandler(cgImage: image).perform([recognition])
         return (recognition.results ?? []).compactMap { observation in
             guard let value = observation.topCandidates(1).first?.string,
                   !value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return nil }
             return ScreenLine(text:value,box:observation.boundingBox)
         }
+    }
+
+    /// Vision's name for a DeepL language among those it reads: Chinese by its script, Cantonese and Norwegian by
+    /// whichever it has, the rest by language, so English is en-US and Portuguese pt-BR whatever the variant.
+    static func vision(_ code: String, among supported: [String]) -> String? {
+        let wanted = switch code {
+        case "ZH-HANS": ["zh-Hans"]
+        case "ZH-HANT": ["zh-Hant"]
+        case "YUE": ["yue-Hant", "yue-Hans"]
+        case "NB": ["nb", "no"]
+        default: [Language.family(code).lowercased()]
+        }
+        for name in wanted {
+            if let found = supported.first(where: { $0 == name || $0.lowercased().hasPrefix(name.lowercased() + "-") }) { return found }
+        }
+        return nil
     }
 
     /// Groups lines into paragraphs. A line continues the paragraph above it when it starts close under its
