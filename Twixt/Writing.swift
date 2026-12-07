@@ -248,6 +248,24 @@ struct Place {
 
 /// The draft translation's shortcut in any app (DraftTrigger).
 @MainActor final class DraftTranslator {
+    enum Action {
+        case translate, proofread, bilingual
+
+        var instruction: String? {
+            switch self {
+            case .translate, .bilingual: return nil
+            case .proofread: return "Proofread in the original language. Correct only spelling, grammar and punctuation. Preserve voice, facts and meaning. Return already correct text unchanged."
+            }
+        }
+
+        var progressLabel: String {
+            switch self {
+            case .translate: return L("Translating")
+            case .proofread: return L("Proofreading")
+            case .bilingual: return L("Translating to Mandarin and English")
+            }
+        }
+    }
     enum Mode: String { case box, selection }
     enum Outcome { case kept, dispatched, replaced, copied }
     /// What the menu offers when it opens, and the draft's length.
@@ -279,6 +297,7 @@ struct Place {
     private(set) var busy = false
     private var generation = 0
     private var inputVersion = 0, lastEditingKey = 0
+    private var trackedKey: Int?
     private var pressedAt: Double?, lastRelease: Double?
 
     private(set) var status: String?
@@ -434,11 +453,17 @@ struct Place {
             }
         }
         // Twixt's own windows are left alone, so Settings can record a double tap.
-        guard type == .flagsChanged, let tap = DraftTrigger.chosen.tap,
-              event.getIntegerValueField(.keyboardEventKeycode) == Int64(tap.key),
+        guard type == .flagsChanged, let trigger = DraftTrigger(tapping: Int(event.getIntegerValueField(.keyboardEventKeycode))),
+              let tap = trigger.tap,
+              trigger == .leftOption || trigger == .leftCommand || trigger == DraftTrigger.chosen,
               NSWorkspace.shared.frontmostApplication?.processIdentifier != getpid() else {
             pressedAt = nil; lastRelease = nil
             return
+        }
+        if trackedKey != tap.key {
+            pressedAt = nil
+            lastRelease = nil
+            trackedKey = tap.key
         }
         // The modifier flags have the same bits in AppKit and Quartz.
         let flag = CGEventFlags(rawValue: UInt64(tap.modifier.rawValue))
@@ -452,7 +477,13 @@ struct Place {
             if let lastRelease, now - lastRelease <= 0.45 {
                 self.lastRelease = nil
                 // The key event goes back to the app before any text is read.
-                DispatchQueue.main.async { self.run() }
+                let action: Action
+                switch trigger {
+                case .leftOption: action = .proofread
+                case .leftCommand: action = .bilingual
+                default: action = .translate
+                }
+                DispatchQueue.main.async { self.run(action) }
             } else {
                 lastRelease = now
             }
@@ -465,7 +496,7 @@ struct Place {
     /// The custom key combination chosen in Settings was pressed; it never reaches the app in front.
     func shortcutPressed() { run() }
 
-    private func run() {
+    private func run(_ action: Action = .translate) {
         if busy { note("busy"); return say(L("Still translating the last one")) }
         busy = true
         offering = false
@@ -482,11 +513,11 @@ struct Place {
             guard let self else { return }
             if !released { endWork(); note("keys held"); return say(L("Release the keys and try again")) }
             if version != inputVersion || !origin.same(as: Place.now()) { endWork(); return setStatus(L("The cursor moved"), 3) }
-            start(retried: false)
+            start(action, retried: false)
         }
     }
 
-    private func start(retried: Bool) {
+    private func start(_ action: Action, retried: Bool) {
         let place = Place.now(), version = inputVersion
         let element = Field.focused()
         func stop(_ message: String, _ mode: Mode, _ detail: String) {
@@ -510,7 +541,7 @@ struct Place {
             }) { [weak self] _ in
                 guard let self else { return }
                 if version != inputVersion || !place.same(as: Place.now()) { return stop(L("The cursor moved. Try again."), .box, "capture cancelled") }
-                start(retried: true)
+                start(action, retried: true)
             }
         }
         let sameEditor: @MainActor () -> Bool = { place.same(as: Place.now()) && Field.same(Field.focused(), element) && !Field.protected(element) }
@@ -527,9 +558,10 @@ struct Place {
                 return stop(mode == .box ? L("Too much text. Select the part to translate.") : L("Too much text selected"), mode, "too long")
             }
             func label(_ to: String) -> String { L("\(mode == .box ? L("Whole draft") : L("Selected text")) · \(length) chars → \(to)") }
-            setStatus(L("Translating · \(label(target))"), 16)
+            let requestGeneration = generation
+            setStatus(action == .translate ? L("Translating · \(label(target))") : action.progressLabel, 16)
             let anchor = Self.writingAnchor()
-            progress.show(at: anchor.point, top: anchor.top, label: L("Translating"))
+            progress.show(at: anchor.point, top: anchor.top, label: action.progressLabel)
             let started = Date()
             var initialBoard = NSPasteboard.general.changeCount
 
@@ -668,6 +700,21 @@ struct Place {
             // A draft already in the target language goes the other way, into my language.
             Task { @MainActor in
                 do {
+                    if action == .bilingual {
+                        let result = try await OpenCodex.bilingual(text)
+                        guard busy, generation == requestGeneration else { return }
+                        bySystem = false
+                        return translated(result, nil, "bilingual")
+                    }
+                    if let instruction = action.instruction {
+                        let edited = try await OpenCodex.edit(text, instruction: instruction)
+                        guard busy, generation == requestGeneration else { return }
+                        bySystem = false
+                        if edited == text {
+                            return stop(L("No changes needed"), mode, "unchanged")
+                        }
+                        return translated(edited, nil, "proofread")
+                    }
                     let first = try await translations([text], to: target)[0]
                     if let mine, Language.family(first.detected_source_language ?? "") == Language.family(target) {
                         setStatus(L("Translating · \(label(mine))"), 16)
@@ -678,6 +725,7 @@ struct Place {
                     bySystem = first.system == true
                     translated(first.text, nil, "200")
                 } catch {
+                    guard busy, generation == requestGeneration else { return }
                     bySystem = false
                     translated(nil, (error as? ReaderError)?.message, "error")
                 }

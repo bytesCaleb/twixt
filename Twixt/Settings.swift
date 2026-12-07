@@ -69,6 +69,10 @@ struct ShortcutField: View {
         if event.type == .flagsChanged {
             held = Self.symbols(mods)
             if let tap, let key = taps.take(event), let picked = DraftTrigger(tapping: Int(key)) {
+                if picked == .leftOption || picked == .leftCommand {
+                    hint = L("Reserved for proofreading or bilingual translation")
+                    return event
+                }
                 tap.wrappedValue = picked
                 stop(cancelled: true)
             }
@@ -330,6 +334,7 @@ private final class SettingsTabs: NSTabViewController {
 private struct GeneralSettings: View {
     @ObservedObject var languages: Languages
     @ObservedObject var shortcut: GlobalShortcut
+    @AppStorage(OpenCodex.preference) private var useOpenCodex = false
     @AppStorage(HistoryStore.keepDaysKey) private var keepDays = 30
     @AppStorage("TranslateOnRelease") private var translateOnRelease = false
     @AppStorage(ShotPreview.enabledKey) private var showPreview = true
@@ -353,6 +358,8 @@ private struct GeneralSettings: View {
                     .accessibilityLabel("Show translate button on selected text")
             }
             Section("Drafts") {
+                LabeledContent("Proofread with OpenCodex", value: L("Double-tap left ⌥"))
+                LabeledContent("Mandarin and English with OpenCodex", value: L("Double-tap left ⌘"))
                 LabeledContent("Shortcut") {
                     ShortcutField(settings: GlobalShortcut.draft, name: L("Draft Translation Shortcut"), tap: $draftTrigger)
                 }
@@ -364,7 +371,10 @@ private struct GeneralSettings: View {
                 LanguagePicker(title: L("Their language"), selection: languages.alternate,
                                codes: languageList.filter { Language.family($0) != Language.family(languages.preferred) },
                                choose: languages.setAlternate)
-                BackupTranslationRow(mine: languages.preferred, other: languages.alternate)
+                Toggle("Use OpenCodex (GPT-6.2 Sol · Medium)", isOn: $useOpenCodex)
+                if !useOpenCodex {
+                    BackupTranslationRow(mine: languages.preferred, other: languages.alternate)
+                }
                 ReadingVoiceRow(language: languages.alternate)
             }
             Section("History") {

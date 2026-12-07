@@ -49,6 +49,11 @@ let session: URLSession = {
 /// every key used up or rejected, no network, the service down), Apple's translation on this Mac, if it has
 /// both languages. When neither can, DeepL's reason is the one shown.
 func translations(_ texts: [String], to target: String) async throws -> [Reply.Translation] {
+    #if !FIXTURE
+    if UserDefaults.standard.bool(forKey: OpenCodex.preference) {
+        return try await OpenCodex.translations(texts, to: target)
+    }
+    #endif
     do { return try await deepL(texts, to: target) }
     catch {
         if Task.isCancelled || error is CancellationError { throw error }
@@ -236,6 +241,9 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
             guard let self, noticeShowing, bubble.isVisible, let main = NSScreen.screens.first else { return nil }
             let r = bubble.frame
             return CGRect(x: r.minX, y: main.frame.maxY - r.maxY, width: r.width, height: r.height)
+        }
+        if [.leftOption, .leftCommand].contains(DraftTrigger.chosen) {
+            UserDefaults.standard.set(DraftTrigger.leftControl.rawValue, forKey: DraftTrigger.saved)
         }
         selection.start()
         shortcut.onPress = { [weak self] in self?.screenshot() }
