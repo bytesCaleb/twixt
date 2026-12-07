@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5-orange">
-  <img alt="Translation: DeepL or Apple" src="https://img.shields.io/badge/translation-DeepL%20%7C%20Apple-0f2b46">
+  <img alt="Translation: OpenCodex, DeepL or Apple" src="https://img.shields.io/badge/translation-OpenCodex%20%7C%20DeepL%20%7C%20Apple-0f2b46">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
@@ -22,9 +22,21 @@
   <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
 </p>
 
-Twixt (from *betwixt*, "between") sits between your language and someone else's. It translates what you
-select, what you type and what you capture, right where it is, with DeepL and your own key, or with Apple's
-translation on your Mac when DeepL can't answer.
+Twixt optionally uses **OpenCodex** for selected text, drafts
+and text extracted from screenshots. It uses GPT-6.2 Sol with medium reasoning and adds two draft shortcuts.
+[Install Twixt](#install) and [set up OpenCodex](#set-up-opencodex) to use them.
+
+| Double-tap | What happens |
+| --- | --- |
+| Left **Option ⌥** | Proofreads spelling, grammar and punctuation in the original language, preserving your voice. |
+| Left **Command ⌘** | Places Mandarin in Simplified Chinese above the English translation. |
+| Left **Control ⌃** | Translates between your two configured languages. You can change this shortcut in Settings. |
+
+Select a passage to edit just that part, or leave the cursor in the field to process the whole draft.
+Use **Restore Original** to undo a replacement. For example, double-tapping left Command on `ห้องพร้อมแล้ว` gives you
+
+> 房间已经准备好了<br>
+> The room is ready.
 
 ## What it does
 
@@ -42,7 +54,7 @@ into theirs. The buttons in the corner read it aloud and copy it.
 </p>
 
 Double-tap the left **Control** key in any text box, WeChat included, or record a shortcut of your own in
-Settings: any key combination, or a double tap of another modifier key. The whole draft, or only the part you
+Settings: any key combination, or a double tap of another available modifier key. Left Option and left Command are reserved. The whole draft, or only the part you
 selected, is replaced in place. Twixt picks the direction: a draft in your language goes into theirs, and one
 already in theirs comes back into yours, so you can check what you are about to send.
 **Restore Original** puts the draft back, and your clipboard is left as it was.
@@ -70,7 +82,7 @@ capture.
 
 Add as many DeepL API keys as you like, several at once. They are used in order; a key that is used up or
 refused is set aside for a day and the next one takes over. Settings shows what is left and what you
-translated each day. No key at all? On macOS 26, Apple's on-device translation answers instead, and its
+translated each day. With OpenCodex off and no key on macOS 26, Apple's on-device translation answers instead, and its
 results are marked as such.
 
 ## Install
@@ -96,6 +108,22 @@ your assistant (Codex, Claude Code and the like):
 > Install Twixt on this Mac by following https://github.com/bytesCaleb/twixt/blob/main/INSTALL.md
 
 Requirements: macOS 14 or later; Apple's backup translation needs macOS 26.
+
+### Set up OpenCodex
+
+1. Install [OpenCodex](https://github.com/lidge-jun/opencodex#readme) on the same Mac. Configure a provider
+   with access to `gpt-6.2-sol` using `ocx setup`. Keep your credentials in OpenCodex.
+2. Start the proxy with `ocx start` and check it with `ocx status`. Twixt sends requests to
+   `http://127.0.0.1:10100/v1/responses` without an authorization header. The local endpoint must accept
+   these requests. Keep the proxy running while using these features.
+3. Open **Twixt → Settings → General → Languages**, choose your language pair and enable
+   **Use OpenCodex (GPT-6.2 Sol · Medium)** for ordinary translation.
+4. Try typing `She have two blue notebook.` in TextEdit and double-tap left Option. You should see
+   `She has two blue notebooks.` Double-tap left Command to get both Simplified Chinese and English.
+
+The toggle controls ordinary translation only. Proofreading and bilingual translation always use OpenCodex.
+If the proxy is unavailable, Twixt reports an error. Turn the toggle off to use DeepL with your own key or
+Apple’s on-device translation on macOS 26 or later with both languages downloaded.
 
 ## Everyday use
 
@@ -124,9 +152,11 @@ For Shortcuts, Raycast, PopClip and the like:
 
 ## Privacy
 
-- Text you translate goes to DeepL (api.deepl.com, or api-free.deepl.com for a free key) with your own key, or
+- OpenCodex receives the text you request for translation, proofreading or bilingual output, including text
+  extracted from screenshots. The local proxy forwards it to the configured model provider.
+- With OpenCodex off, ordinary translation goes to DeepL (api.deepl.com, or api-free.deepl.com for a free key) with your own key, or
   stays on your Mac with Apple's translation. Once a week at most, as Settings opens, Twixt also asks DeepL
-  which languages it translates into. Twixt connects to nothing else.
+  which languages it translates into.
 - Text in screenshots is read on your Mac. Dictionary entries and reading aloud use macOS's own dictionaries and
   voices.
 - DeepL keys, the language pair and History are kept in ~/Library/Application Support/Twixt, readable only by
@@ -169,7 +199,7 @@ shortcut.
 <details>
 <summary><b>Do I need a DeepL key?</b></summary>
 
-No. A free DeepL API key gives 500,000 characters a month and the best results. Without one, macOS 26 uses
+No. You can use OpenCodex without a DeepL key. With OpenCodex off and no key, macOS 26 uses
 Apple's on-device translation once its languages are downloaded (Settings, Backup translation).
 </details>
 
