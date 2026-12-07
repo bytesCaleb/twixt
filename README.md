@@ -22,9 +22,9 @@
   <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
 </p>
 
-This fork of [Twixt](https://github.com/bytesCaleb/twixt) adds **OpenCodex** for selected text, drafts
+Twixt optionally uses **OpenCodex** for selected text, drafts
 and text extracted from screenshots. It uses GPT-6.2 Sol with medium reasoning and adds two draft shortcuts.
-[Install the fork](#install) and [set up OpenCodex](#set-up-opencodex) to use them.
+[Install Twixt](#install) and [set up OpenCodex](#set-up-opencodex) to use them.
 
 | Double-tap | What happens |
 | --- | --- |
@@ -87,26 +87,27 @@ results are marked as such.
 
 ## Install
 
-Use macOS 14 or later with Xcode or Apple’s Command Line Tools. If you need the tools, run
-`xcode-select --install` in Terminal and finish the macOS installer first.
+Open Terminal and run:
 
-### Build this fork
-
-Run these commands in a folder where you want to keep the source.
-
-```sh
-git clone --branch main https://github.com/sevenuphome/twixt.git
-cd twixt
-zsh install.sh
+```
+/bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/install.sh)"
 ```
 
-The installer builds and opens `~/Applications/Twixt.app`. It uses the same app location and bundle ID as
-upstream Twixt, so installing this fork replaces an existing copy.
+It builds Twixt on your Mac and puts it in ~/Applications. No Apple developer account is involved: your Mac
+signs Twixt with a certificate of its own. The first time:
 
-1. When macOS asks, enter your login password in the system dialog to trust the local signing certificate.
-   If you cancel, the app still installs, but macOS may ask for permissions again after an update.
-2. In **System Settings → Privacy & Security**, enable Twixt under **Accessibility** for selection and draft
-   shortcuts. Enable **Screen & System Audio Recording** for screenshot translation.
+1. If macOS offers to install the Command Line Tools, install them and run the command again.
+2. Enter your login password when macOS asks, once. It lets your Mac trust that certificate, so Twixt keeps its
+   permissions when it is updated.
+3. Turn Twixt on in the two System Settings pages that open: **Accessibility** and
+   **Screen & System Audio Recording**.
+
+Run the same command to update. Details, and steps for an AI assistant, are in [INSTALL.md](INSTALL.md). Or ask
+your assistant (Codex, Claude Code and the like):
+
+> Install Twixt on this Mac by following https://github.com/bytesCaleb/twixt/blob/main/INSTALL.md
+
+Requirements: macOS 14 or later; Apple's backup translation needs macOS 26.
 
 ### Set up OpenCodex
 
@@ -123,15 +124,6 @@ upstream Twixt, so installing this fork replaces an existing copy.
 The toggle controls ordinary translation only. Proofreading and bilingual translation always use OpenCodex.
 If the proxy is unavailable, Twixt reports an error. Turn the toggle off to use DeepL with your own key or
 Apple’s on-device translation on macOS 26 or later with both languages downloaded.
-
-### Update this fork
-
-From the cloned `twixt` folder, run the following commands to get the latest version of this fork.
-
-```sh
-git pull --ff-only origin main
-zsh install.sh
-```
 
 ## Everyday use
 
@@ -221,10 +213,10 @@ handled on its own. If a box can't be changed safely, the translation is copied 
 ## Uninstall
 
 ```
-zsh uninstall.sh
+/bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/uninstall.sh)" twixt
 ```
 
-Run this from the cloned folder. Add `--all` after `uninstall.sh` to remove your DeepL keys and the signing certificate too.
+Add `--all` after `twixt` to remove your DeepL keys and the signing certificate too.
 
 ## Credits
 
