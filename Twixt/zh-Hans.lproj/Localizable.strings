@@ -252,3 +252,13 @@
 "Fast" = "快速";
 "Ultrafast" = "极速";
 "Faster speeds answer sooner and use your ChatGPT plan's usage faster." = "速度越快，译文出来得越快，ChatGPT 套餐的用量也消耗得越快。";
+"Reasoning" = "推理强度";
+"None" = "无";
+"Minimal" = "最少";
+"Low" = "低";
+"Medium" = "中";
+"High" = "高";
+"Extra High" = "超高";
+"Max" = "最大";
+"%@ (Default)" = "%@（默认）";
+"Higher reasoning thinks longer before it translates, so it answers later and uses more of your plan. Codex's Ultra and Persistent are for agent work that delegates or runs long, and translation can't use them." = "推理强度越高，翻译前想得越久，译文出来得越慢，套餐用量也消耗得越多。Codex 里的 Ultra 和 Persistent 用于会分派子任务或长时间运行的智能体任务，翻译用不上。";

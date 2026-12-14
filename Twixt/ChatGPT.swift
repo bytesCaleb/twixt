@@ -26,6 +26,8 @@ enum ChatGPT {
     static let modelKey = "ChatGPTModel"
     /// The speed chosen in Settings: a service tier the model offers, such as "priority" (Fast) or "ultrafast"; empty for standard.
     static let speedKey = "ChatGPTSpeed"
+    /// The reasoning effort chosen in Settings, such as "high"; empty for the model's default.
+    static let effortKey = "ChatGPTEffort"
     static let welcomedKey = "ChatGPTWelcomed"
 
     static func random(_ bytes: Int) -> String {
@@ -129,7 +131,30 @@ struct ChatGPTModel: Identifiable, Hashable {
     let slug: String
     let name: String
     let speeds: [Speed]
+    /// The reasoning efforts the model offers that a translation can ask for, in the order OpenAI lists them.
+    let efforts: [String]
+    /// The effort the model reasons with when a request names none.
+    let defaultEffort: String
     var id: String { slug }
+
+    /// The efforts the Responses API takes. Models also list "ultra" and "persistent", Codex's modes for agent work
+    /// that delegates or runs long, which the API refuses.
+    static let requestableEfforts = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+
+    /// A reasoning effort in the interface's language, named as Codex names it, and marked when it is the model's default.
+    func title(effort: String) -> String {
+        let name = switch effort {
+        case "none": L("None")
+        case "minimal": L("Minimal")
+        case "low": L("Low")
+        case "medium": L("Medium")
+        case "high": L("High")
+        case "xhigh": L("Extra High")
+        case "max": L("Max")
+        default: effort
+        }
+        return effort == defaultEffort ? L("\(name) (Default)") : name
+    }
 }
 
 /// The sign-in, its tokens and the account's models. An actor, so a rotating refresh token is never used twice.
@@ -297,9 +322,12 @@ actor ChatGPTAuth {
         #if FIXTURE
         // Two of the models a ChatGPT plan offers, for the check and demo builds, which never reach OpenAI.
         _ = account
-        return [ChatGPTModel(slug: "gpt-6.3-astra", name: "GPT-6.3-Astra", speeds: [.init(id: "priority", name: "Fast")]),
+        let efforts = ["low", "medium", "high", "xhigh", "max"]
+        return [ChatGPTModel(slug: "gpt-6.3-astra", name: "GPT-6.3-Astra", speeds: [.init(id: "priority", name: "Fast")],
+                             efforts: efforts, defaultEffort: "medium"),
                 ChatGPTModel(slug: "gpt-6.2-sol", name: "GPT-6.2-Sol",
-                             speeds: [.init(id: "priority", name: "Fast"), .init(id: "ultrafast", name: "Ultrafast")])]
+                             speeds: [.init(id: "priority", name: "Fast"), .init(id: "ultrafast", name: "Ultrafast")],
+                             efforts: efforts, defaultEffort: "low")]
         #else
         if let catalog, catalog.clientID == account.clientID { return catalog.models }
         var request = URLRequest(url: URL(string: ChatGPT.resource + "/models")!)
@@ -313,7 +341,11 @@ actor ChatGPTAuth {
             // The speeds are the model's service tiers: their ids are what a request names, such as "priority" for Fast.
             let tiers = entry["service_tiers"] as? [[String: Any]] ?? []
             let speeds = tiers.compactMap { tier in (tier["id"] as? String).map { ChatGPTModel.Speed(id: $0, name: tier["name"] as? String ?? $0) } }
-            return ChatGPTModel(slug: slug, name: entry["display_name"] as? String ?? slug, speeds: speeds)
+            // The efforts are the model's reasoning levels that a request can name, such as "xhigh" for Extra High.
+            let levels = entry["supported_reasoning_levels"] as? [[String: Any]] ?? []
+            let efforts = levels.compactMap { $0["effort"] as? String }.filter(ChatGPTModel.requestableEfforts.contains)
+            return ChatGPTModel(slug: slug, name: entry["display_name"] as? String ?? slug, speeds: speeds, efforts: efforts,
+                                defaultEffort: entry["default_reasoning_level"] as? String ?? "")
         }
         catalog = (account.clientID, models)
         return models
@@ -543,15 +575,19 @@ enum ChatGPTTranslation {
         do {
             let model = try await ChatGPTAuth.shared.model()
             // The speed chosen in Settings, when this model offers it; otherwise the standard speed.
-            let chosen = UserDefaults.standard.string(forKey: ChatGPT.speedKey) ?? ""
-            let speed = model.speeds.contains { $0.id == chosen } ? chosen : nil
-            used = model.slug + (speed.map { " " + $0 } ?? "")
+            let chosenSpeed = UserDefaults.standard.string(forKey: ChatGPT.speedKey) ?? ""
+            let speed = model.speeds.contains { $0.id == chosenSpeed } ? chosenSpeed : nil
+            // The reasoning effort chosen in Settings, when this model offers it; otherwise the model's default.
+            let chosenEffort = UserDefaults.standard.string(forKey: ChatGPT.effortKey) ?? ""
+            let effort = model.efforts.contains(chosenEffort) ? chosenEffort : nil
+            used = model.slug + (speed.map { " " + $0 } ?? "") + (effort.map { ", \($0) effort" } ?? "")
             let output: String
             do {
-                output = try await send(texts, to: target, model: model.slug, speed: speed, token: try await ChatGPTAuth.shared.accessToken())
+                output = try await send(texts, to: target, model: model.slug, speed: speed, effort: effort,
+                                        token: try await ChatGPTAuth.shared.accessToken())
             } catch let refused as Refusal where refused.status == 401 {
                 // An access token OpenAI no longer takes: once more with a renewed one.
-                output = try await send(texts, to: target, model: model.slug, speed: speed,
+                output = try await send(texts, to: target, model: model.slug, speed: speed, effort: effort,
                                         token: try await ChatGPTAuth.shared.accessToken(force: true))
             }
             struct Answer: Decodable {
@@ -580,7 +616,8 @@ enum ChatGPTTranslation {
         }
     }
 
-    private static func send(_ texts: [String], to target: String, model: String, speed: String?, token: String) async throws -> String {
+    private static func send(_ texts: [String], to target: String, model: String, speed: String?, effort: String?,
+                             token: String) async throws -> String {
         var request = URLRequest(url: URL(string: ChatGPT.resource + "/responses")!)
         request.httpMethod = "POST"
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
@@ -602,6 +639,7 @@ enum ChatGPTTranslation {
             "stream": true,
         ]
         if let speed { body["service_tier"] = speed }
+        if let effort { body["reasoning"] = ["effort": effort] }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         guard request.httpBody!.count <= 256 * 1024 else { throw ReaderError(message: L("The selection is too long. Translate it in parts.")) }
 
@@ -758,6 +796,7 @@ struct ChatGPTSettings: View {
     @AppStorage(ChatGPT.enabledKey) private var enabled = true
     @AppStorage(ChatGPT.modelKey) private var model = ""
     @AppStorage(ChatGPT.speedKey) private var speed = ""
+    @AppStorage(ChatGPT.effortKey) private var effort = ""
 
     var body: some View {
         Form {
@@ -778,10 +817,17 @@ struct ChatGPTSettings: View {
                                 ForEach(current.speeds, id: \.id) { Text($0.title).tag($0.id) }
                             }
                         }
+                        if !current.efforts.isEmpty {
+                            Picker("Reasoning", selection: Binding(get: { current.efforts.contains(effort) ? effort : current.defaultEffort },
+                                                                   set: { effort = $0 })) {
+                                ForEach(current.efforts, id: \.self) { Text(current.title(effort: $0)).tag($0) }
+                            }
+                        }
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Faster speeds answer sooner and use your ChatGPT plan's usage faster.")
+                        Text("Higher reasoning thinks longer before it translates, so it answers later and uses more of your plan. Codex's Ultra and Persistent are for agent work that delegates or runs long, and translation can't use them.")
                         Text("When ChatGPT can't answer, DeepL or Apple's translation takes over.")
                     }
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

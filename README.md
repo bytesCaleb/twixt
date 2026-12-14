@@ -62,7 +62,7 @@ capture.
 ### Your ChatGPT plan
 
 <p align="center">
-  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT settings: the signed-in account, Using ChatGPT plan, Translate with ChatGPT switched on, the model GPT-6.2-Sol at the speed Ultrafast, Manage Usage and Sign Out.">
+  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT settings: the signed-in account, Using ChatGPT plan, Translate with ChatGPT switched on, the model GPT-6.2-Sol at the speed Ultrafast with its default reasoning, Low, Manage Usage and Sign Out.">
 </p>
 
 With ChatGPT Plus or Pro, choose **Continue with ChatGPT** in Settings → ChatGPT and allow Twixt to use your plan
@@ -72,8 +72,10 @@ translations are marked ChatGPT. When it can't answer (a usage limit, no network
 translation take over.
 
 Settings lists the models your plan offers, and the speeds each one has: Fast for every model, and Ultrafast for
-GPT-6.2-Sol. A faster speed answers sooner and uses your plan faster. **Manage Usage** opens ChatGPT's own usage
-settings.
+GPT-6.2-Sol. A faster speed answers sooner and uses your plan faster. **Reasoning** offers the model's reasoning
+efforts, as Codex names them, from Low to Max. Each model starts at its own default, and higher reasoning answers
+later and uses more of your plan. Ultra and Persistent are Codex's modes for agent work, which translation can't
+use. **Manage Usage** opens ChatGPT's own usage settings.
 
 ### Your keys, your quota
 

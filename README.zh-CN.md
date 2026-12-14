@@ -55,7 +55,7 @@ Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的�
 ### 用你的 ChatGPT 套餐
 
 <p align="center">
-  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT 设置：登录的账号、正在使用 ChatGPT 套餐、“用 ChatGPT 翻译”已打开、模型 GPT-6.2-Sol、速度 Ultrafast，以及“管理用量”和“退出登录”。">
+  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT 设置：登录的账号、正在使用 ChatGPT 套餐、“用 ChatGPT 翻译”已打开、模型 GPT-6.2-Sol、速度 Ultrafast、推理强度为默认的 Low，以及“管理用量”和“退出登录”。">
 </p>
 
 有 ChatGPT Plus 或 Pro 的话，在设置 → ChatGPT 里点 **使用 ChatGPT 继续**，在浏览器里允许 Twixt 使用你的套餐就行。
@@ -63,7 +63,9 @@ Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的�
 之后翻译先交给 ChatGPT，译文会标明 ChatGPT。ChatGPT 不能翻译时（用量到了上限、没有网络），依次由 DeepL 和苹果翻译接手。
 
 设置里列出你的套餐能用的模型，以及每个模型的速度：每个模型都有“快速”，GPT-6.2-Sol 还有“极速”。速度越快，译文出来得越快，
-套餐用量也消耗得越快。**管理用量** 会打开 ChatGPT 自己的用量设置。
+套餐用量也消耗得越快。**推理强度** 和 Codex 里的档位一样，从“低”到“最大”，每个模型先用它自己的默认档。推理强度越高，
+译文出来得越慢，套餐用量也消耗得越多。Codex 的 Ultra 和 Persistent 是智能体任务用的模式，翻译用不上。
+**管理用量** 会打开 ChatGPT 自己的用量设置。
 
 ### 自己的密钥，自己的额度
 

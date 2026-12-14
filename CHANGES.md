@@ -1,5 +1,15 @@
 # Twixt changes
 
+## 1.7.2 (2026-12-14)
+
+- Settings → ChatGPT has Reasoning under Speed, with the reasoning efforts the chosen model offers that a
+  translation can ask for, named as in Codex: Low, Medium, High, Extra High and Max for the current models. The
+  model's own default is marked and stays selected until you pick another. Higher reasoning answers later and uses
+  more of the plan. Ultra and Persistent, which the models also list, are Codex's modes for agent work and the
+  Responses API refuses them, so Settings leaves them out. Measured with one sentence on GPT-6.3-Astra: Low 2.2 s,
+  Medium 2.5 s, High 3.2 s, Extra High 3.0 s, Max 4.0 s.
+- The log names the reasoning effort of each ChatGPT request after its speed, when one is chosen.
+
 ## 1.7.1 (2026-12-14)
 
 - Settings → ChatGPT has a Speed beside the model, with the faster speeds the chosen model offers ChatGPT plans:
