@@ -19,7 +19,7 @@
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
 <p align="center">
-  <img src="docs/images/selection.gif" width="760" alt="在英文文章里选中一句，旁边出现文A小按钮；点一下出现中文译文，原文在译文下面，再点单词 resilient 显示读音和释义。">
+  <img src="docs/images/selection.gif" width="760" alt="在英文文章里选中一句，旁边出现文A小按钮；点一下出现中文译文，标明 ChatGPT，原文在译文下面，再点单词 resilient 显示读音和释义。">
 </p>
 
 Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的语言和对方的语言中间：你选中的、你正在写的、你截下来的，
@@ -35,7 +35,7 @@ Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的�
 ### 输入翻译，两个方向都行
 
 <p align="center">
-  <img src="docs/images/draft.gif" width="760" alt="聊天输入框里的中文草稿，连按两下左 Control 后变成英文，光标下方出现“已替换”提示；接着英文草稿用同样的方式变回中文。">
+  <img src="docs/images/draft.gif" width="760" alt="聊天输入框里的中文草稿，连按两下左 Control 后变成英文，光标下方出现“已替换 · ChatGPT”提示；接着英文草稿用同样的方式变回中文。">
 </p>
 
 在任何输入框里连按两下左 **Control**，微信也可以；也可以在设置里录一个你自己的快捷键：任意组合键，或者连按两下别的修饰键。整段草稿，或者你选中的那一部分，会原地换成译文。方向由 Twixt 自动判断：
@@ -45,12 +45,25 @@ Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的�
 ### 截图翻译，译文盖在原处
 
 <p align="center">
-  <img src="docs/images/screenshot.gif" width="760" alt="用截图工具框选一张英文商品卡片，每段的中文译文按原来的字号盖在原文位置上。">
+  <img src="docs/images/screenshot.gif" width="760" alt="用截图工具框选一张英文商品卡片，每段的中文译文按原来的字号盖在原文位置上，下方短暂显示 ChatGPT。">
 </p>
 
 按 **Control-Option-S** 框选一块区域，每一段的译文会画在这一段原来的位置，字号和原文一样大；按 **空格** 切回原图，
 可以选中文字复制。截图工具栏还能标注（矩形、箭头、画笔、马赛克、文字）、复制、钉在屏幕上、长截图和提取全部文字。
 截完右下角会留一张小预览，所有截图都保存在“记录”里。
+
+### 用你的 ChatGPT 套餐
+
+<p align="center">
+  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT 设置：登录的账号、正在使用 ChatGPT 套餐、“用 ChatGPT 翻译”已打开、模型 GPT-6.2-Sol、速度 Ultrafast，以及“管理用量”和“退出登录”。">
+</p>
+
+有 ChatGPT Plus 或 Pro 的话，在设置 → ChatGPT 里点 **使用 ChatGPT 继续**，在浏览器里允许 Twixt 使用你的套餐就行。
+不需要 API key，也不用事先登记：Twixt 用 OpenAI 的 Sign in with ChatGPT 登录，第一次登录时会为你的账号登记自己。
+之后翻译先交给 ChatGPT，译文会标明 ChatGPT。ChatGPT 不能翻译时（用量到了上限、没有网络），依次由 DeepL 和苹果翻译接手。
+
+设置里列出你的套餐能用的模型，以及每个模型的速度：每个模型都有“快速”，GPT-6.2-Sol 还有“极速”。速度越快，译文出来得越快，
+套餐用量也消耗得越快。**管理用量** 会打开 ChatGPT 自己的用量设置。
 
 ### 自己的密钥，自己的额度
 
@@ -63,13 +76,6 @@ Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的�
 
 DeepL 密钥想加几个就加几个，可以一次粘贴多个。它们按顺序使用；某个密钥额度用完或被拒绝，会先停用一天，由下一个接上。
 设置里能看到还剩多少额度、每天翻译了多少。一个密钥都没有？在 macOS 26 上会改用苹果的本机翻译，结果会标明“系统翻译”。
-
-### 用你的 ChatGPT 套餐
-
-有 ChatGPT Plus 或 Pro 的话，在设置 → ChatGPT 里点 **使用 ChatGPT 继续**，在浏览器里允许 Twixt 使用你的套餐就行。
-不需要 API key：Twixt 用 OpenAI 的 Sign in with ChatGPT 登录，第一次登录时会为你的账号登记自己。之后翻译先交给
-ChatGPT，用你选的模型，译文会标明 ChatGPT。ChatGPT 不能翻译时（用量到了上限、没有网络），依次由 DeepL 和苹果翻译接手。
-**管理用量** 会打开 ChatGPT 自己的用量设置。
 
 ## 安装
 

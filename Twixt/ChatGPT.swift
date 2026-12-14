@@ -24,6 +24,8 @@ enum ChatGPT {
     static let callbackPath = "/auth/callback"
     static let enabledKey = "TranslateWithChatGPT"
     static let modelKey = "ChatGPTModel"
+    /// The speed chosen in Settings: a service tier the model offers, such as "priority" (Fast) or "ultrafast"; empty for standard.
+    static let speedKey = "ChatGPTSpeed"
     static let welcomedKey = "ChatGPTWelcomed"
 
     static func random(_ bytes: Int) -> String {
@@ -110,8 +112,23 @@ struct ChatGPTStore: Codable {
 }
 
 struct ChatGPTModel: Identifiable, Hashable {
+    /// A faster speed the model offers to ChatGPT plans, at the cost of using the plan faster.
+    struct Speed: Hashable {
+        let id: String
+        let name: String
+
+        /// Fast and Ultrafast in the interface's language; any other by the name OpenAI gives it.
+        var title: String {
+            switch id {
+            case "priority": L("Fast")
+            case "ultrafast": L("Ultrafast")
+            default: name
+            }
+        }
+    }
     let slug: String
     let name: String
+    let speeds: [Speed]
     var id: String { slug }
 }
 
@@ -277,6 +294,13 @@ actor ChatGPTAuth {
     /// The models this account can use, in the order OpenAI lists them.
     func models() async throws -> [ChatGPTModel] {
         guard let account = store.activeAccount else { throw ReaderError(message: L("Sign in to ChatGPT again in Twixt's Settings")) }
+        #if FIXTURE
+        // Two of the models a ChatGPT plan offers, for the check and demo builds, which never reach OpenAI.
+        _ = account
+        return [ChatGPTModel(slug: "gpt-6.3-astra", name: "GPT-6.3-Astra", speeds: [.init(id: "priority", name: "Fast")]),
+                ChatGPTModel(slug: "gpt-6.2-sol", name: "GPT-6.2-Sol",
+                             speeds: [.init(id: "priority", name: "Fast"), .init(id: "ultrafast", name: "Ultrafast")])]
+        #else
         if let catalog, catalog.clientID == account.clientID { return catalog.models }
         var request = URLRequest(url: URL(string: ChatGPT.resource + "/models")!)
         request.setValue("Bearer " + (try await accessToken()), forHTTPHeaderField: "Authorization")
@@ -286,19 +310,23 @@ actor ChatGPTAuth {
         }
         let models = listed.filter { ($0["visibility"] as? String ?? "list") == "list" }.compactMap { entry -> ChatGPTModel? in
             guard let slug = entry["slug"] as? String else { return nil }
-            return ChatGPTModel(slug: slug, name: entry["display_name"] as? String ?? slug)
+            // The speeds are the model's service tiers: their ids are what a request names, such as "priority" for Fast.
+            let tiers = entry["service_tiers"] as? [[String: Any]] ?? []
+            let speeds = tiers.compactMap { tier in (tier["id"] as? String).map { ChatGPTModel.Speed(id: $0, name: tier["name"] as? String ?? $0) } }
+            return ChatGPTModel(slug: slug, name: entry["display_name"] as? String ?? slug, speeds: speeds)
         }
         catalog = (account.clientID, models)
         return models
+        #endif
     }
 
     /// The model chosen in Settings, or the account's first when none is chosen or it is no longer offered.
-    func model() async throws -> String {
+    func model() async throws -> ChatGPTModel {
         let models = try await models()
         let chosen = UserDefaults.standard.string(forKey: ChatGPT.modelKey) ?? ""
-        if models.contains(where: { $0.slug == chosen }) { return chosen }
+        if let model = models.first(where: { $0.slug == chosen }) { return model }
         guard let first = models.first else { throw ReaderError(message: L("This ChatGPT account has no model Twixt can use.")) }
-        return first.slug
+        return first
     }
 
     private func keep(_ account: ChatGPTAccount) {
@@ -507,19 +535,24 @@ enum ChatGPTTranslation {
     static func translations(_ texts: [String], to target: String) async throws -> [Reply.Translation] {
         let started = Date()
         var outcome = "error"
-        var model = "?"
+        var used = "?"
         defer {
             let seconds = String(format: "%.1f", Date().timeIntervalSince(started))
-            DraftTranslator.record("chatgpt  \(texts.count) texts, \(texts.reduce(0) { $0 + $1.count }) characters, \(model): \(outcome) in \(seconds) s")
+            DraftTranslator.record("chatgpt  \(texts.count) texts, \(texts.reduce(0) { $0 + $1.count }) characters, \(used): \(outcome) in \(seconds) s")
         }
         do {
-            model = try await ChatGPTAuth.shared.model()
+            let model = try await ChatGPTAuth.shared.model()
+            // The speed chosen in Settings, when this model offers it; otherwise the standard speed.
+            let chosen = UserDefaults.standard.string(forKey: ChatGPT.speedKey) ?? ""
+            let speed = model.speeds.contains { $0.id == chosen } ? chosen : nil
+            used = model.slug + (speed.map { " " + $0 } ?? "")
             let output: String
             do {
-                output = try await send(texts, to: target, model: model, token: try await ChatGPTAuth.shared.accessToken())
+                output = try await send(texts, to: target, model: model.slug, speed: speed, token: try await ChatGPTAuth.shared.accessToken())
             } catch let refused as Refusal where refused.status == 401 {
                 // An access token OpenAI no longer takes: once more with a renewed one.
-                output = try await send(texts, to: target, model: model, token: try await ChatGPTAuth.shared.accessToken(force: true))
+                output = try await send(texts, to: target, model: model.slug, speed: speed,
+                                        token: try await ChatGPTAuth.shared.accessToken(force: true))
             }
             struct Answer: Decodable {
                 struct Item: Decodable { let text: String; let source_language: String }
@@ -547,7 +580,7 @@ enum ChatGPTTranslation {
         }
     }
 
-    private static func send(_ texts: [String], to target: String, model: String, token: String) async throws -> String {
+    private static func send(_ texts: [String], to target: String, model: String, speed: String?, token: String) async throws -> String {
         var request = URLRequest(url: URL(string: ChatGPT.resource + "/responses")!)
         request.httpMethod = "POST"
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
@@ -559,7 +592,7 @@ enum ChatGPTTranslation {
                                    "properties": ["text": ["type": "string"], "source_language": ["type": "string"]]]
         let schema: [String: Any] = ["type": "object", "additionalProperties": false, "required": ["translations"],
                                      "properties": ["translations": ["type": "array", "items": item]]]
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "model": model,
             "instructions": instructions(target),
             "input": [["role": "user", "content": String(decoding: try encoder.encode(texts), as: UTF8.self)]],
@@ -568,6 +601,7 @@ enum ChatGPTTranslation {
             "store": false,
             "stream": true,
         ]
+        if let speed { body["service_tier"] = speed }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         guard request.httpBody!.count <= 256 * 1024 else { throw ReaderError(message: L("The selection is too long. Translate it in parts.")) }
 
@@ -723,6 +757,7 @@ struct ChatGPTSettings: View {
     @ObservedObject var link: ChatGPTLink
     @AppStorage(ChatGPT.enabledKey) private var enabled = true
     @AppStorage(ChatGPT.modelKey) private var model = ""
+    @AppStorage(ChatGPT.speedKey) private var speed = ""
 
     var body: some View {
         Form {
@@ -732,15 +767,24 @@ struct ChatGPTSettings: View {
                     LabeledContent("Status") { status(account) }
                     Toggle("Translate with ChatGPT", isOn: $enabled)
                         .disabled(!account.planAllowed)
-                    if !link.models.isEmpty {
-                        Picker("Model", selection: Binding(get: { link.models.contains { $0.slug == model } ? model : link.models[0].slug },
-                                                           set: { model = $0 })) {
+                    if let current = link.models.first(where: { $0.slug == model }) ?? link.models.first {
+                        Picker("Model", selection: Binding(get: { current.slug }, set: { model = $0 })) {
                             ForEach(link.models) { Text($0.name).tag($0.slug) }
+                        }
+                        if !current.speeds.isEmpty {
+                            Picker("Speed", selection: Binding(get: { current.speeds.contains { $0.id == speed } ? speed : "" },
+                                                               set: { speed = $0 })) {
+                                Text("Standard").tag("")
+                                ForEach(current.speeds, id: \.id) { Text($0.title).tag($0.id) }
+                            }
                         }
                     }
                 } footer: {
-                    Text("When ChatGPT can't answer, DeepL or Apple's translation takes over.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Faster speeds answer sooner and use your ChatGPT plan's usage faster.")
+                        Text("When ChatGPT can't answer, DeepL or Apple's translation takes over.")
+                    }
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Section {
                     HStack {

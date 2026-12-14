@@ -247,3 +247,8 @@
 "This ChatGPT account can't use its plan in Twixt." = "这个 ChatGPT 账号不能在 Twixt 里使用套餐";
 "ChatGPT couldn't translate this (%@)." = "ChatGPT 未能翻译（%@）";
 "Signed out on this Mac, but ChatGPT didn't confirm it. You can disconnect Twixt in ChatGPT settings." = "已在这台 Mac 上退出登录，但 ChatGPT 没有确认。可以在 ChatGPT 设置里断开 Twixt。";
+"Speed" = "速度";
+"Standard" = "标准";
+"Fast" = "快速";
+"Ultrafast" = "极速";
+"Faster speeds answer sooner and use your ChatGPT plan's usage faster." = "速度越快，译文出来得越快，ChatGPT 套餐的用量也消耗得越快。";

@@ -19,7 +19,7 @@
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-  <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
+  <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation, marked ChatGPT, with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
 </p>
 
 Twixt (from *betwixt*, "between") sits between your language and someone else's. It translates what you
@@ -38,7 +38,7 @@ into theirs. The buttons in the corner read it aloud and copy it.
 ### Translate as you type, both ways
 
 <p align="center">
-  <img src="docs/images/draft.gif" width="760" alt="A Chinese draft in a chat box becomes English after a double tap of the left Control key, with a Replaced note under the caret. Then an English draft becomes Chinese the same way.">
+  <img src="docs/images/draft.gif" width="760" alt="A Chinese draft in a chat box becomes English after a double tap of the left Control key, with a Replaced · ChatGPT note under the caret. Then an English draft becomes Chinese the same way.">
 </p>
 
 Double-tap the left **Control** key in any text box, WeChat included, or record a shortcut of your own in
@@ -50,7 +50,7 @@ already in theirs comes back into yours, so you can check what you are about to 
 ### Screenshots, translated in place
 
 <p align="center">
-  <img src="docs/images/screenshot.gif" width="760" alt="An English product card is framed with the screenshot tool, and each paragraph's Chinese translation is drawn over it at the size of the original.">
+  <img src="docs/images/screenshot.gif" width="760" alt="An English product card is framed with the screenshot tool, and each paragraph's Chinese translation is drawn over it at the size of the original, with a short ChatGPT note below.">
 </p>
 
 Press **Control-Option-S** and frame an area. Each paragraph's translation is drawn where the paragraph was,
@@ -58,6 +58,22 @@ at the size of the original text; press **Space** to see the original and select
 toolbar also marks up (rectangles, arrows, pen, mosaic, text), copies, pins, takes scrolling captures of long
 pages and extracts all the text. A small preview waits in the corner afterwards, and History keeps every
 capture.
+
+### Your ChatGPT plan
+
+<p align="center">
+  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT settings: the signed-in account, Using ChatGPT plan, Translate with ChatGPT switched on, the model GPT-6.2-Sol at the speed Ultrafast, Manage Usage and Sign Out.">
+</p>
+
+With ChatGPT Plus or Pro, choose **Continue with ChatGPT** in Settings → ChatGPT and allow Twixt to use your plan
+in the browser. There is no API key and nothing to register: Twixt signs in with Sign in with ChatGPT and
+registers itself for your account during that first sign-in. From then on ChatGPT translates first and its
+translations are marked ChatGPT. When it can't answer (a usage limit, no network), DeepL and then Apple's
+translation take over.
+
+Settings lists the models your plan offers, and the speeds each one has: Fast for every model, and Ultrafast for
+GPT-6.2-Sol. A faster speed answers sooner and uses your plan faster. **Manage Usage** opens ChatGPT's own usage
+settings.
 
 ### Your keys, your quota
 
@@ -72,14 +88,6 @@ Add as many DeepL API keys as you like, several at once. They are used in order;
 refused is set aside for a day and the next one takes over. Settings shows what is left and what you
 translated each day. No key at all? On macOS 26, Apple's on-device translation answers instead, and its
 results are marked as such.
-
-### Your ChatGPT plan
-
-With ChatGPT Plus or Pro, choose **Continue with ChatGPT** in Settings → ChatGPT and allow Twixt to use your plan
-in the browser. No API key is involved: Twixt signs in with Sign in with ChatGPT and registers itself for your
-account during that first sign-in. From then on ChatGPT translates first, with the model you pick, and its
-translations are marked ChatGPT. When it can't answer (a usage limit, no network), DeepL and then Apple's
-translation take over. **Manage Usage** opens ChatGPT's own usage settings.
 
 ## Install
 

@@ -1,5 +1,15 @@
 # Twixt changes
 
+## 1.7.1 (2026-12-14)
+
+- Settings → ChatGPT has a Speed beside the model, with the faster speeds the chosen model offers ChatGPT plans:
+  Fast for each model, and Ultrafast for GPT-6.2-Sol. Standard stays the default. A faster speed answers sooner
+  and uses the plan's usage faster. Twixt names them as OpenAI's model list does (Fast is "priority"); the name
+  "fast" from the API's own documentation is refused for ChatGPT plans. Measured with three sentences:
+  GPT-6.2-Sol took 2.7 s standard, 2.1 s Fast and 1.6 s Ultrafast.
+- The log names the speed of each ChatGPT request after its model.
+- The README's demos show translations marked ChatGPT, and Settings → ChatGPT.
+
 ## 1.7.0 (2026-12-14)
 
 - Twixt can translate with your ChatGPT plan, without an API key. In Settings → ChatGPT, Continue with ChatGPT
