@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5-orange">
-  <img alt="Translation: DeepL or Apple" src="https://img.shields.io/badge/translation-DeepL%20%7C%20Apple-0f2b46">
+  <img alt="Translation: ChatGPT, DeepL or Apple" src="https://img.shields.io/badge/translation-ChatGPT%20%7C%20DeepL%20%7C%20Apple-0f2b46">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
@@ -23,7 +23,7 @@
 </p>
 
 Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的语言和对方的语言中间：你选中的、你正在写的、你截下来的，
-都在原处翻译。翻译用你自己的 DeepL 密钥；DeepL 不可用时，改用 Mac 自带的苹果翻译。
+都在原处翻译。翻译用你的 ChatGPT 套餐或你自己的 DeepL 密钥；两者都不可用时，改用 Mac 自带的苹果翻译。
 
 ## 能做什么
 
@@ -63,6 +63,13 @@ Twixt 取自英文 *betwixt*，意思是“在两者之间”。它站在你的�
 
 DeepL 密钥想加几个就加几个，可以一次粘贴多个。它们按顺序使用；某个密钥额度用完或被拒绝，会先停用一天，由下一个接上。
 设置里能看到还剩多少额度、每天翻译了多少。一个密钥都没有？在 macOS 26 上会改用苹果的本机翻译，结果会标明“系统翻译”。
+
+### 用你的 ChatGPT 套餐
+
+有 ChatGPT Plus 或 Pro 的话，在设置 → ChatGPT 里点 **使用 ChatGPT 继续**，在浏览器里允许 Twixt 使用你的套餐就行。
+不需要 API key：Twixt 用 OpenAI 的 Sign in with ChatGPT 登录，第一次登录时会为你的账号登记自己。之后翻译先交给
+ChatGPT，用你选的模型，译文会标明 ChatGPT。ChatGPT 不能翻译时（用量到了上限、没有网络），依次由 DeepL 和苹果翻译接手。
+**管理用量** 会打开 ChatGPT 自己的用量设置。
 
 ## 安装
 
@@ -108,9 +115,9 @@ DeepL 密钥想加几个就加几个，可以一次粘贴多个。它们按顺�
 
 ## 隐私
 
-- 要翻译的文字用你自己的密钥发给 DeepL（api.deepl.com，免费密钥用 api-free.deepl.com），或者用苹果翻译在本机完成。打开设置时，Twixt 还会向 DeepL 查一次它支持哪些语言，一周最多一次。Twixt 不连接任何其他地方。
+- 要翻译的文字用你自己的密钥发给 DeepL（api.deepl.com，免费密钥用 api-free.deepl.com），或者用苹果翻译在本机完成。打开设置时，Twixt 还会向 DeepL 查一次它支持哪些语言，一周最多一次。登录 ChatGPT 后，文字会先发给 OpenAI（api.openai.com），请求不会被保存；登录本身在浏览器里通过 auth.openai.com 完成。Twixt 不连接任何其他地方。
 - 截图里的文字在本机识别。词典释义和朗读用的是 macOS 自带的词典和声音。
-- DeepL 密钥、语言设置和记录保存在 ~/Library/Application Support/Twixt，只有你能读；记录保留多久由你在设置里决定。
+- DeepL 密钥、ChatGPT 登录信息、语言设置和记录保存在 ~/Library/Application Support/Twixt，只有你能读；记录保留多久由你在设置里决定。退出 ChatGPT 登录时，OpenAI 那边的会话也会一起结束。
   ~/Library/Logs/Twixt.log 里只记时间、字数和结果，不记文字内容。
 - 只有在你要求翻译时，Twixt 才读取输入框或选中的文字，而且从不读取密码框。有些应用不对外显示选中的文字，Twixt 会替你按一下 Command-C 读取，读完把剪贴板恢复原样。
 
@@ -138,7 +145,13 @@ macOS 只会询问一次屏幕录制权限。之后它为某个应用记下的�
 <details>
 <summary><b>一定要有 DeepL 密钥吗？</b></summary>
 
-不一定。DeepL 的免费 API 密钥每月有 50 万字符，翻译效果最好。没有密钥时，macOS 26 会在下载好语言后改用苹果的本机翻译（设置里的“备用翻译”）。
+不一定。有 ChatGPT Plus 或 Pro 的话，可以改为登录 ChatGPT（设置 → ChatGPT）。DeepL 的免费 API 密钥每月有 50 万字符。两者都没有时，macOS 26 会在下载好语言后改用苹果的本机翻译（设置里的“备用翻译”）。
+</details>
+
+<details>
+<summary><b>用 ChatGPT 需要 API key 吗？</b></summary>
+
+不需要。Twixt 用的是 OpenAI 给开源应用的 Sign in with ChatGPT：你在浏览器里登录并允许 Twixt 使用你的套餐，翻译算在你的 ChatGPT 套餐用量里。Plus 的用量和其他使用你套餐的应用共用。在 ChatGPT 的用量设置里可以查看、限制用量，或者断开 Twixt。
 </details>
 
 <details>
@@ -153,7 +166,7 @@ macOS 只会询问一次屏幕录制权限。之后它为某个应用记下的�
 /bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/uninstall.sh)" twixt
 ```
 
-在 `twixt` 后面加上 `--all`，会连 DeepL 密钥和签名证书一起删除。
+在 `twixt` 后面加上 `--all`，会连 DeepL 密钥、ChatGPT 登录信息和签名证书一起删除。
 
 ## 致谢
 

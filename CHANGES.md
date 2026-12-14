@@ -1,5 +1,23 @@
 # Twixt changes
 
+## 1.7.0 (2026-12-14)
+
+- Twixt can translate with your ChatGPT plan, without an API key. In Settings → ChatGPT, Continue with ChatGPT
+  opens the browser, where you sign in and allow Twixt to use your plan. It uses OpenAI's Sign in with ChatGPT for
+  open-source apps: the first sign-in registers Twixt for your account and workspace, and OpenAI issues the client
+  ID that later sign-ins reuse, so there is nothing to register beforehand. Twixt checks the ID token's signature
+  against OpenAI's published keys, and its issuer, audience, expiry and nonce, before it counts you as signed in.
+- While you are signed in, ChatGPT translates first, with the model chosen in Settings (the account's first one
+  until you pick another); DeepL comes next and Apple's translation last. Selections, drafts and screenshots all
+  go through it, and its translations are marked ChatGPT, as Apple's are marked System translation. Translate with
+  ChatGPT switches it off without signing out.
+- The sign-in and its tokens are kept in chatgpt.json in Twixt's folder, readable only by you. The access token is
+  renewed before it runs out, one renewal at a time. Sign Out ends the session at OpenAI too and keeps the account's
+  client ID for the next sign-in; Use Another Account registers another one.
+- When ChatGPT answers that the plan's usage limit is reached, Twixt leaves it alone for ten minutes and DeepL or
+  Apple's translation answers meanwhile. Settings shows it, with Manage Usage, which opens ChatGPT's usage settings.
+- The log notes each ChatGPT request's number of texts, length, model, result and time, never the text.
+
 ## 1.6.7 (2026-12-03)
 
 - The draft translation's shortcut can be changed in Settings → General → Drafts, recorded the way the

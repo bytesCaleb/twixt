@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5-orange">
-  <img alt="Translation: DeepL or Apple" src="https://img.shields.io/badge/translation-DeepL%20%7C%20Apple-0f2b46">
+  <img alt="Translation: ChatGPT, DeepL or Apple" src="https://img.shields.io/badge/translation-ChatGPT%20%7C%20DeepL%20%7C%20Apple-0f2b46">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
@@ -23,8 +23,8 @@
 </p>
 
 Twixt (from *betwixt*, "between") sits between your language and someone else's. It translates what you
-select, what you type and what you capture, right where it is, with DeepL and your own key, or with Apple's
-translation on your Mac when DeepL can't answer.
+select, what you type and what you capture, right where it is, with your ChatGPT plan or DeepL and your own
+key, or with Apple's translation on your Mac when neither can answer.
 
 ## What it does
 
@@ -72,6 +72,14 @@ Add as many DeepL API keys as you like, several at once. They are used in order;
 refused is set aside for a day and the next one takes over. Settings shows what is left and what you
 translated each day. No key at all? On macOS 26, Apple's on-device translation answers instead, and its
 results are marked as such.
+
+### Your ChatGPT plan
+
+With ChatGPT Plus or Pro, choose **Continue with ChatGPT** in Settings → ChatGPT and allow Twixt to use your plan
+in the browser. No API key is involved: Twixt signs in with Sign in with ChatGPT and registers itself for your
+account during that first sign-in. From then on ChatGPT translates first, with the model you pick, and its
+translations are marked ChatGPT. When it can't answer (a usage limit, no network), DeepL and then Apple's
+translation take over. **Manage Usage** opens ChatGPT's own usage settings.
 
 ## Install
 
@@ -126,12 +134,15 @@ For Shortcuts, Raycast, PopClip and the like:
 
 - Text you translate goes to DeepL (api.deepl.com, or api-free.deepl.com for a free key) with your own key, or
   stays on your Mac with Apple's translation. Once a week at most, as Settings opens, Twixt also asks DeepL
-  which languages it translates into. Twixt connects to nothing else.
+  which languages it translates into. When you are signed in with ChatGPT, text goes to OpenAI
+  (api.openai.com) first, as a request that isn't stored; signing in goes through auth.openai.com in your
+  browser. Twixt connects to nothing else.
 - Text in screenshots is read on your Mac. Dictionary entries and reading aloud use macOS's own dictionaries and
   voices.
-- DeepL keys, the language pair and History are kept in ~/Library/Application Support/Twixt, readable only by
-  you; History for as long as you choose in Settings. The log in ~/Library/Logs/Twixt.log holds times, lengths
-  and results, never text.
+- DeepL keys, the ChatGPT sign-in, the language pair and History are kept in ~/Library/Application
+  Support/Twixt, readable only by you; History for as long as you choose in Settings. Signing out ends the
+  ChatGPT session at OpenAI too. The log in ~/Library/Logs/Twixt.log holds times, lengths and results, never
+  text.
 - Twixt reads a text box or a selection only when you ask it to translate, and never a password field. To read
   a selection some apps show to nobody else, it presses Command-C for you and puts your clipboard back
   afterwards.
@@ -169,8 +180,17 @@ shortcut.
 <details>
 <summary><b>Do I need a DeepL key?</b></summary>
 
-No. A free DeepL API key gives 500,000 characters a month and the best results. Without one, macOS 26 uses
-Apple's on-device translation once its languages are downloaded (Settings, Backup translation).
+No. With ChatGPT Plus or Pro you can sign in with ChatGPT instead (Settings → ChatGPT). A free DeepL API key
+gives 500,000 characters a month. Without either, macOS 26 uses Apple's on-device translation once its
+languages are downloaded (Settings, Backup translation).
+</details>
+
+<details>
+<summary><b>Does ChatGPT need an API key?</b></summary>
+
+No. Twixt uses OpenAI's Sign in with ChatGPT for open-source apps: you sign in and allow Twixt to use your plan
+in the browser, and translations count toward your ChatGPT plan's usage. On Plus, that usage is shared with
+every other app that uses your plan. You can see it, limit it or disconnect Twixt in ChatGPT's usage settings.
 </details>
 
 <details>
@@ -186,7 +206,7 @@ handled on its own. If a box can't be changed safely, the translation is copied 
 /bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/uninstall.sh)" twixt
 ```
 
-Add `--all` after `twixt` to remove your DeepL keys and the signing certificate too.
+Add `--all` after `twixt` to remove your DeepL keys, the ChatGPT sign-in and the signing certificate too.
 
 ## Credits
 
