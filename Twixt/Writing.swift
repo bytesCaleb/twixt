@@ -248,8 +248,24 @@ struct Place {
 
 /// The draft translation's shortcut in any app (DraftTrigger).
 @MainActor final class DraftTranslator {
-    enum Action {
+    enum Action: CaseIterable {
         case translate, proofread, bilingual
+
+        var trigger: DraftTrigger {
+            switch self {
+            case .translate: return DraftTrigger.chosen
+            case .proofread: return UserDefaults.standard.string(forKey: "ProofreadTrigger").flatMap(DraftTrigger.init) ?? .leftCommand
+            case .bilingual: return UserDefaults.standard.string(forKey: "BilingualTrigger").flatMap(DraftTrigger.init) ?? .leftOption
+            }
+        }
+
+        @MainActor var shortcut: GlobalShortcut {
+            switch self {
+            case .translate: return .draft
+            case .proofread: return .proofread
+            case .bilingual: return .bilingual
+            }
+        }
 
         var instruction: String? {
             switch self {
@@ -455,7 +471,7 @@ struct Place {
         // Twixt's own windows are left alone, so Settings can record a double tap.
         guard type == .flagsChanged, let trigger = DraftTrigger(tapping: Int(event.getIntegerValueField(.keyboardEventKeycode))),
               let tap = trigger.tap,
-              trigger == .leftOption || trigger == .leftCommand || trigger == DraftTrigger.chosen,
+              let action = Action.allCases.first(where: { $0.trigger == trigger }),
               NSWorkspace.shared.frontmostApplication?.processIdentifier != getpid() else {
             pressedAt = nil; lastRelease = nil
             return
@@ -477,12 +493,6 @@ struct Place {
             if let lastRelease, now - lastRelease <= 0.45 {
                 self.lastRelease = nil
                 // The key event goes back to the app before any text is read.
-                let action: Action
-                switch trigger {
-                case .leftOption: action = .proofread
-                case .leftCommand: action = .bilingual
-                default: action = .translate
-                }
                 DispatchQueue.main.async { self.run(action) }
             } else {
                 lastRelease = now
@@ -494,7 +504,7 @@ struct Place {
     }
 
     /// The custom key combination chosen in Settings was pressed; it never reaches the app in front.
-    func shortcutPressed() { run() }
+    func shortcutPressed(_ action: Action) { run(action) }
 
     private func run(_ action: Action = .translate) {
         if busy { note("busy"); return say(L("Still translating the last one")) }
@@ -700,14 +710,20 @@ struct Place {
             // A draft already in the target language goes the other way, into my language.
             Task { @MainActor in
                 do {
+                    let useContext = action != .translate || UserDefaults.standard.bool(forKey: OpenCodex.preference)
+                    let context = useContext ? SmartContext.read(text, pid: place.pid, editor: element) : nil
+                    guard busy, generation == requestGeneration, stillHere() else {
+                        if generation == requestGeneration { endWork() }
+                        return
+                    }
                     if action == .bilingual {
-                        let result = try await OpenCodex.bilingual(text)
+                        let result = try await OpenCodex.bilingual(text, context: context)
                         guard busy, generation == requestGeneration else { return }
                         bySystem = false
                         return translated(result, nil, "bilingual")
                     }
                     if let instruction = action.instruction {
-                        let edited = try await OpenCodex.edit(text, instruction: instruction)
+                        let edited = try await OpenCodex.edit(text, instruction: instruction, context: context)
                         guard busy, generation == requestGeneration else { return }
                         bySystem = false
                         if edited == text {
@@ -715,10 +731,10 @@ struct Place {
                         }
                         return translated(edited, nil, "proofread")
                     }
-                    let first = try await translations([text], to: target)[0]
+                    let first = try await translations([text], to: target, context: context)[0]
                     if let mine, Language.family(first.detected_source_language ?? "") == Language.family(target) {
                         setStatus(L("Translating · \(label(mine))"), 16)
-                        let second = try await translations([text], to: mine)[0]
+                        let second = try await translations([text], to: mine, context: context)[0]
                         bySystem = second.system == true
                         return translated(second.text, nil, "200")
                     }

@@ -8,6 +8,10 @@ import ScreenCaptureKit
     static let screenshot = GlobalShortcut(saved: "ScreenshotShortcut", id: 1, standard: Combo(keyCode: 1, modifiers: Combo.controlOption, key: "S"))
     static let draft = GlobalShortcut(saved: "DraftShortcut", id: 2, standard: Combo(keyCode: 17, modifiers: Combo.controlOption, key: "T"))
 
+    static let proofread = GlobalShortcut(saved: "ProofreadShortcut", id: 3, standard: Combo(keyCode: 35, modifiers: Combo.controlOption, key: "P"))
+    static let bilingual = GlobalShortcut(saved: "BilingualShortcut", id: 4, standard: Combo(keyCode: 11, modifiers: Combo.controlOption, key: "B"))
+    private static let all = [screenshot, draft, proofread, bilingual]
+
     struct Combo: Codable, Equatable {
         var keyCode: UInt32
         var modifiers: UInt
@@ -57,7 +61,7 @@ import ScreenCaptureKit
                               MemoryLayout<EventHotKeyID>.size, nil, &key)
             let number = key.id
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { [GlobalShortcut.screenshot, GlobalShortcut.draft].first { $0.id == number }?.onPress?() }
+                MainActor.assumeIsolated { GlobalShortcut.all.first { $0.id == number }?.onPress?() }
             }
             return noErr
         }, 1, &pressed, nil, &handler)
@@ -65,9 +69,12 @@ import ScreenCaptureKit
 
     /// Why a combination can't be this shortcut: the other one already has it.
     private func taken(_ wanted: Combo) -> String? {
-        let other = self === Self.screenshot ? Self.draft : Self.screenshot
-        guard other.enabled, other.combo == wanted else { return nil }
-        return other === Self.screenshot ? L("Screenshots use this shortcut") : L("Draft translation uses this shortcut")
+        guard let other = Self.all.first(where: {
+            $0 !== self && $0.enabled && $0.combo.keyCode == wanted.keyCode && $0.combo.flags == wanted.flags
+        }) else { return nil }
+        if other === Self.screenshot { return L("Screenshots use this shortcut") }
+        if other === Self.draft { return L("Draft translation uses this shortcut") }
+        return L("Another draft action uses this shortcut")
     }
 
     /// The shortcut is off while the settings window records a new one.
