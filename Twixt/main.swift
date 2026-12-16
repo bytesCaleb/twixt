@@ -13,8 +13,14 @@ let supportFolder: URL = {
 }()
 
 struct Reply: Decodable {
-    /// system marks a translation made on this Mac by Apple's translation, when DeepL couldn't answer.
-    struct Translation: Decodable { let text: String; var detected_source_language: String? = nil; var system: Bool? = nil }
+    /// system marks a translation made on this Mac by Apple's translation, when DeepL couldn't answer; chatGPT one
+    /// made with the user's ChatGPT plan.
+    struct Translation: Decodable {
+        let text: String
+        var detected_source_language: String? = nil
+        var system: Bool? = nil
+        var chatGPT: Bool? = nil
+    }
     let translations: [Translation]
 }
 struct RequestBody: Encodable { let text: [String]; let target_lang: String }
@@ -45,20 +51,26 @@ let session: URLSession = {
     cfg.timeoutIntervalForResource = 20
     return URLSession(configuration: cfg, delegate: NoRedirect(), delegateQueue: nil)
 }()
-/// Each text's translation with the language it was found in. DeepL first; when it can't answer (no key,
-/// every key used up or rejected, no network, the service down), Apple's translation on this Mac, if it has
-/// both languages. When neither can, DeepL's reason is the one shown.
+/// OpenCodex handles the request exclusively when selected. Otherwise use ChatGPT, DeepL and Apple in order.
 func translations(_ texts: [String], to target: String, context: SmartContext? = nil) async throws -> [Reply.Translation] {
     #if !FIXTURE
     if UserDefaults.standard.bool(forKey: OpenCodex.preference) {
         return try await OpenCodex.translations(texts, to: target, context: context)
     }
     #endif
+    var reason: Error?
+    if await ChatGPTAuth.shared.inUse {
+        do { return try await ChatGPTTranslation.translations(texts, to: target) }
+        catch {
+            if Task.isCancelled || error is CancellationError { throw error }
+            reason = error
+        }
+    }
     do { return try await deepL(texts, to: target) }
     catch {
         if Task.isCancelled || error is CancellationError { throw error }
         if let backup = try? await SystemTranslation.translations(texts, to: target) { return backup }
-        throw error
+        throw reason ?? error
     }
 }
 
@@ -233,7 +245,8 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
         // Right after a replacement: Restore Original under the caret, for a few seconds or until the next edit.
         writer.offer = { [weak self] anchor in
             guard let self else { return }
-            showNotice(writer.bySystem ? L("Replaced · System translation") : L("Replaced"), .restore, at: anchor, for: 6) { [weak self] in
+            let replaced = writer.bySystem ? L("Replaced · System translation") : writer.byChatGPT ? L("Replaced · ChatGPT") : L("Replaced")
+            showNotice(replaced, .restore, at: anchor, for: 6) { [weak self] in
                 self?.writer.withdrawOffer()
             }
         }
@@ -476,7 +489,7 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
         let words: Bubble.Words? = !foreign ? .translation(language: target)
             : entry == nil ? .original(text: text, language: language) : nil
         bubble.render(reply.text, action: .copy, detail: entry?.text(for: text),
-                      mark: reply.system == true ? L("System translation") : nil,
+                      mark: reply.system == true ? L("System translation") : reply.chatGPT == true ? "ChatGPT" : nil,
                       words: words, speech: { Speaker.shared.toggle(spoken.0, language: spoken.1) })
     }
 
@@ -629,6 +642,7 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
                 overlay.display(paragraphs,translations:replies,target:target)
                 bubble.marker.ready()
                 if replies.contains(where: { $0.system == true }) { bubble.flash(L("System translation")) }
+                else if replies.contains(where: { $0.chatGPT == true }) { bubble.flash("ChatGPT") }
                 history.update(record,source:joined,translation:translated.joined(separator:"\n"))
             } catch {
                 guard generation == id, !Task.isCancelled else { return }

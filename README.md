@@ -13,14 +13,18 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-lightgrey">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-5-orange">
-  <img alt="Translation: OpenCodex, DeepL or Apple" src="https://img.shields.io/badge/translation-OpenCodex%20%7C%20DeepL%20%7C%20Apple-0f2b46">
+  <img alt="Translation: OpenCodex, ChatGPT, DeepL or Apple" src="https://img.shields.io/badge/translation-OpenCodex%20%7C%20ChatGPT%20%7C%20DeepL%20%7C%20Apple-0f2b46">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-  <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
+  <img src="docs/images/selection.gif" width="760" alt="An English sentence is selected in an article. A small 文A button appears beside it; clicking it shows the Chinese translation, marked ChatGPT, with the original underneath, and clicking the word resilient shows its pronunciation and meanings.">
 </p>
+
+Twixt (from *betwixt*, "between") sits between your language and someone else's. It translates what you
+select, what you type and what you capture, right where it is, with your ChatGPT plan or DeepL and your own
+key, or with Apple's translation on your Mac when neither can answer.
 
 Twixt optionally uses **OpenCodex** for selected text, drafts
 and text extracted from screenshots. It uses GPT-6.2 Sol with medium reasoning and adds two draft shortcuts.
@@ -50,7 +54,7 @@ into theirs. The buttons in the corner read it aloud and copy it.
 ### Translate as you type, both ways
 
 <p align="center">
-  <img src="docs/images/draft.gif" width="760" alt="A Chinese draft in a chat box becomes English after a double tap of the left Control key, with a Replaced note under the caret. Then an English draft becomes Chinese the same way.">
+  <img src="docs/images/draft.gif" width="760" alt="A Chinese draft in a chat box becomes English after a double tap of the left Control key, with a Replaced · ChatGPT note under the caret. Then an English draft becomes Chinese the same way.">
 </p>
 
 Double-tap the left **Control** key in any text box, WeChat included, or record a shortcut of your own in
@@ -62,7 +66,7 @@ already in theirs comes back into yours, so you can check what you are about to 
 ### Screenshots, translated in place
 
 <p align="center">
-  <img src="docs/images/screenshot.gif" width="760" alt="An English product card is framed with the screenshot tool, and each paragraph's Chinese translation is drawn over it at the size of the original.">
+  <img src="docs/images/screenshot.gif" width="760" alt="An English product card is framed with the screenshot tool, and each paragraph's Chinese translation is drawn over it at the size of the original, with a short ChatGPT note below.">
 </p>
 
 Press **Control-Option-S** and frame an area. Each paragraph's translation is drawn where the paragraph was,
@@ -70,6 +74,24 @@ at the size of the original text; press **Space** to see the original and select
 toolbar also marks up (rectangles, arrows, pen, mosaic, text), copies, pins, takes scrolling captures of long
 pages and extracts all the text. A small preview waits in the corner afterwards, and History keeps every
 capture.
+
+### Your ChatGPT plan
+
+<p align="center">
+  <img src="docs/images/settings-chatgpt.png" width="360" alt="ChatGPT settings: the signed-in account, Using ChatGPT plan, Translate with ChatGPT switched on, the model GPT-6.2-Sol at the speed Ultrafast with its default reasoning, Low, Manage Usage and Sign Out.">
+</p>
+
+With ChatGPT Plus or Pro, choose **Continue with ChatGPT** in Settings → ChatGPT and allow Twixt to use your plan
+in the browser. There is no API key and nothing to register: Twixt signs in with Sign in with ChatGPT and
+registers itself for your account during that first sign-in. With OpenCodex off, ChatGPT translates first and its
+translations are marked ChatGPT. When it can't answer (a usage limit, no network), DeepL and then Apple's
+translation take over.
+
+Settings lists the models your plan offers, and the speeds each one has: Fast for every model, and Ultrafast for
+GPT-6.2-Sol. A faster speed answers sooner and uses your plan faster. **Reasoning** offers the model's reasoning
+efforts, as Codex names them, from Low to Max. Each model starts at its own default, and higher reasoning answers
+later and uses more of your plan. Ultra and Persistent are Codex's modes for agent work, which translation can't
+use. **Manage Usage** opens ChatGPT's own usage settings.
 
 ### Your keys, your quota
 
@@ -82,7 +104,7 @@ capture.
 
 Add as many DeepL API keys as you like, several at once. They are used in order; a key that is used up or
 refused is set aside for a day and the next one takes over. Settings shows what is left and what you
-translated each day. With OpenCodex off and no key on macOS 26, Apple's on-device translation answers instead, and its
+translated each day. With OpenCodex and ChatGPT off and no key on macOS 26, Apple's on-device translation answers instead, and its
 results are marked as such.
 
 ## Install
@@ -122,7 +144,7 @@ Requirements: macOS 14 or later; Apple's backup translation needs macOS 26.
    `She has two blue notebooks.` Double-tap left Option to get both Simplified Chinese and English.
 
 The toggle controls ordinary translation only. Proofreading and bilingual translation always use OpenCodex.
-If the proxy is unavailable, Twixt reports an error. Turn the toggle off to use DeepL with your own key or
+If the proxy is unavailable, Twixt reports an error. Turn the toggle off to use your ChatGPT plan, DeepL with your own key or
 Apple’s on-device translation on macOS 26 or later with both languages downloaded.
 
 ### Smart Context
@@ -160,14 +182,17 @@ For Shortcuts, Raycast, PopClip and the like:
 
 - OpenCodex receives the text you request for translation, proofreading or bilingual output, including text
   extracted from screenshots. The local proxy forwards it to the configured model provider.
-- With OpenCodex off, ordinary translation goes to DeepL (api.deepl.com, or api-free.deepl.com for a free key) with your own key, or
+- With OpenCodex and ChatGPT off, ordinary translation goes to DeepL (api.deepl.com, or api-free.deepl.com for a free key) with your own key, or
   stays on your Mac with Apple's translation. Once a week at most, as Settings opens, Twixt also asks DeepL
-  which languages it translates into.
+  which languages it translates into. When ChatGPT is the active provider, text goes to OpenAI
+  (api.openai.com) first, as a request that isn't stored; signing in goes through auth.openai.com in your
+  browser.
 - Text in screenshots is read on your Mac. Dictionary entries and reading aloud use macOS's own dictionaries and
   voices.
-- DeepL keys, the language pair and History are kept in ~/Library/Application Support/Twixt, readable only by
-  you; History for as long as you choose in Settings. The log in ~/Library/Logs/Twixt.log holds times, lengths
-  and results, never text.
+- DeepL keys, the ChatGPT sign-in, the language pair and History are kept in ~/Library/Application
+  Support/Twixt, readable only by you; History for as long as you choose in Settings. Signing out ends the
+  ChatGPT session at OpenAI too. The log in ~/Library/Logs/Twixt.log holds times, lengths and results, never
+  text.
 - Twixt reads a text box or a selection only when you ask it to translate, and never a password field. To read
   a selection some apps show to nobody else, it presses Command-C for you and puts your clipboard back
   afterwards.
@@ -205,8 +230,17 @@ shortcut.
 <details>
 <summary><b>Do I need a DeepL key?</b></summary>
 
-No. You can use OpenCodex without a DeepL key. With OpenCodex off and no key, macOS 26 uses
-Apple's on-device translation once its languages are downloaded (Settings, Backup translation).
+No. You can use OpenCodex without a DeepL key. With ChatGPT Plus or Pro you can sign in with ChatGPT instead (Settings → ChatGPT). A free DeepL API key
+gives 500,000 characters a month. With all three off, macOS 26 uses Apple's on-device translation once its
+languages are downloaded (Settings, Backup translation).
+</details>
+
+<details>
+<summary><b>Does ChatGPT need an API key?</b></summary>
+
+No. Twixt uses OpenAI's Sign in with ChatGPT for open-source apps: you sign in and allow Twixt to use your plan
+in the browser, and translations count toward your ChatGPT plan's usage. On Plus, that usage is shared with
+every other app that uses your plan. You can see it, limit it or disconnect Twixt in ChatGPT's usage settings.
 </details>
 
 <details>
@@ -222,7 +256,7 @@ handled on its own. If a box can't be changed safely, the translation is copied 
 /bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/bytesCaleb/twixt/main/uninstall.sh)" twixt
 ```
 
-Add `--all` after `twixt` to remove your DeepL keys and the signing certificate too.
+Add `--all` after `twixt` to remove your DeepL keys, the ChatGPT sign-in and the signing certificate too.
 
 ## Credits
 

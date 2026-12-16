@@ -300,6 +300,7 @@ enum UsageDays {
     }
     tabs.addTabViewItem(pane(L("General"), "gearshape", GeneralSettings(languages: languages, shortcut: shortcut)))
     tabs.addTabViewItem(pane("Smart Context", "text.bubble", ContextSettings()))
+    tabs.addTabViewItem(pane("ChatGPT", "sparkles", ChatGPTSettings(link: .shared)))
     tabs.addTabViewItem(pane("DeepL", "key", KeySettings(ring: keys)))
     let window = NSWindow(contentViewController: tabs)
     window.styleMask = [.titled, .closable]

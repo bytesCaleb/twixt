@@ -13,9 +13,10 @@
    certificate Twixt is signed with, so its permissions survive updates.
 4. In System Settings (two pages open by themselves), turn on Twixt under **Accessibility** and under
    **Screen & System Audio Recording**.
-5. Optional: add a DeepL API key (a free one gives 500,000 characters a month) in Twixt Settings → DeepL.
-   Without one, macOS 26 uses Apple's own translation once its languages are downloaded (Settings → General →
-   Backup translation).
+5. Optional: with ChatGPT Plus or Pro, choose **Continue with ChatGPT** in Twixt Settings → ChatGPT and allow
+   Twixt to use your plan in the browser; no API key is needed. Or add a DeepL API key (a free one gives 500,000
+   characters a month) in Twixt Settings → DeepL. Without either, macOS 26 uses Apple's own translation once its
+   languages are downloaded (Settings → General → Backup translation).
 
 To update, run the same command. To check what is installed, add `twixt --check` to it:
 
@@ -55,8 +56,10 @@ in plain words what each step is for.
    `tccutil reset ScreenCapture io.github.bytescaleb.twixt` (it clears only Twixt's own entry), then have them
    press the shortcut, turn Twixt on when macOS asks, and choose Quit & Reopen.
    Don't edit the privacy database, and don't turn off Gatekeeper or System Integrity Protection.
-7. DeepL is optional. If the person has a key, ask them to add it in Twixt Settings → DeepL (the + button).
-   Don't ask them to paste it into the chat.
+7. ChatGPT and DeepL are optional. With ChatGPT Plus or Pro, the person can choose Continue with ChatGPT in Twixt
+   Settings → ChatGPT and allow it in the browser; only they can sign in. If they have a DeepL key, ask them to
+   add it in Twixt Settings → DeepL (the + button). Don't ask them to paste a key, a password or a sign-in link
+   into the chat.
 8. Show them how to use it: select text anywhere and click the 文A button beside it; double-tap the left
    Control key in a text box to translate the draft (Settings can change that shortcut); press Control-Option-S
    for a screenshot.

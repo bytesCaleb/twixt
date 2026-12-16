@@ -290,9 +290,9 @@ struct Place {
 
     private static let maxBox = 3000, maxSelection = 30000
     #if FIXTURE
-    private static let log = supportFolder.appendingPathComponent("Twixt.log")
+    nonisolated private static let log = supportFolder.appendingPathComponent("Twixt.log")
     #else
-    private static let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Twixt.log")
+    nonisolated private static let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Twixt.log")
     #endif
 
     /// A notice near the draft; nil takes it away.
@@ -306,8 +306,10 @@ struct Place {
     /// Where that offer shows, measured down from the top of the main display: a click there is not an edit either.
     var offerFrame: () -> CGRect? = { nil }
     private var offering = false
-    /// The last draft was translated by Apple's translation on this Mac because DeepL couldn't answer.
+    /// The last draft was translated by Apple's translation on this Mac because neither ChatGPT nor DeepL could answer.
     private(set) var bySystem = false
+    /// The last draft was translated with the user's ChatGPT plan.
+    private(set) var byChatGPT = false
 
     private let progress = ProgressMarker()
     private(set) var busy = false
@@ -339,7 +341,10 @@ struct Place {
         }
     }
 
-    private func note(_ text: String) {
+    private func note(_ text: String) { Self.record(text) }
+
+    /// A line in the log, from anywhere: times, lengths and results, never the text.
+    nonisolated static func record(_ text: String) {
         let stamp = DateFormatter()
         stamp.locale = Locale(identifier: "en_US_POSIX")
         stamp.dateFormat = "yyyy-MM-dd HH:mm:ss"
@@ -720,12 +725,14 @@ struct Place {
                         let result = try await OpenCodex.bilingual(text, context: context)
                         guard busy, generation == requestGeneration else { return }
                         bySystem = false
+                        byChatGPT = false
                         return translated(result, nil, "bilingual")
                     }
                     if let instruction = action.instruction {
                         let edited = try await OpenCodex.edit(text, instruction: instruction, context: context)
                         guard busy, generation == requestGeneration else { return }
                         bySystem = false
+                        byChatGPT = false
                         if edited == text {
                             return stop(L("No changes needed"), mode, "unchanged")
                         }
@@ -736,13 +743,16 @@ struct Place {
                         setStatus(L("Translating · \(label(mine))"), 16)
                         let second = try await translations([text], to: mine, context: context)[0]
                         bySystem = second.system == true
+                        byChatGPT = second.chatGPT == true
                         return translated(second.text, nil, "200")
                     }
                     bySystem = first.system == true
+                    byChatGPT = first.chatGPT == true
                     translated(first.text, nil, "200")
                 } catch {
                     guard busy, generation == requestGeneration else { return }
                     bySystem = false
+                    byChatGPT = false
                     translated(nil, (error as? ReaderError)?.message, "error")
                 }
             }
