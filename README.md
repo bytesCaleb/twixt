@@ -28,12 +28,12 @@ and text extracted from screenshots. It uses GPT-6.2 Sol with medium reasoning a
 
 | Double-tap | What happens |
 | --- | --- |
-| Left **Option ⌥** | Proofreads spelling, grammar and punctuation in the original language, preserving your voice. |
-| Left **Command ⌘** | Places Mandarin in Simplified Chinese above the English translation. |
+| Left **Command ⌘** | Proofreads spelling, grammar and punctuation in the original language, preserving your voice. |
+| Left **Option ⌥** | Places Mandarin in Simplified Chinese above the English translation. |
 | Left **Control ⌃** | Translates between your two configured languages. You can change this shortcut in Settings. |
 
 Select a passage to edit just that part, or leave the cursor in the field to process the whole draft.
-Use **Restore Original** to undo a replacement. For example, double-tapping left Command on `ห้องพร้อมแล้ว` gives you
+Use **Restore Original** to undo a replacement. For example, double-tapping left Option on `ห้องพร้อมแล้ว` gives you
 
 > 房间已经准备好了<br>
 > The room is ready.
@@ -54,7 +54,7 @@ into theirs. The buttons in the corner read it aloud and copy it.
 </p>
 
 Double-tap the left **Control** key in any text box, WeChat included, or record a shortcut of your own in
-Settings: any key combination, or a double tap of another available modifier key. Left Option and left Command are reserved. The whole draft, or only the part you
+Settings. Under **General → Drafts**, click any of the three shortcut fields and press a key combination or double-tap an available modifier key. The whole draft, or only the part you
 selected, is replaced in place. Twixt picks the direction: a draft in your language goes into theirs, and one
 already in theirs comes back into yours, so you can check what you are about to send.
 **Restore Original** puts the draft back, and your clipboard is left as it was.
@@ -117,8 +117,8 @@ upstream Twixt, so installing this fork replaces an existing copy.
    these requests. Keep the proxy running while using these features.
 3. Open **Twixt → Settings → General → Languages**, choose your language pair and enable
    **Use OpenCodex (GPT-6.2 Sol · Medium)** for ordinary translation.
-4. Try typing `She have two blue notebook.` in TextEdit and double-tap left Option. You should see
-   `She has two blue notebooks.` Double-tap left Command to get both Simplified Chinese and English.
+4. Try typing `She have two blue notebook.` in TextEdit and double-tap left Command. You should see
+   `She has two blue notebooks.` Double-tap left Option to get both Simplified Chinese and English.
 
 The toggle controls ordinary translation only. Proofreading and bilingual translation always use OpenCodex.
 If the proxy is unavailable, Twixt reports an error. Turn the toggle off to use DeepL with your own key or
@@ -132,6 +132,12 @@ From the cloned `twixt` folder, run the following commands to get the latest ver
 git pull --ff-only origin main
 zsh install.sh
 ```
+
+### Smart Context
+
+In **Settings → Smart Context**, enable individual apps to share reference text with your OpenCodex provider. All apps start off. For selected text Twixt can include up to 500 characters on either side in the same accessible field. Slack desktop drafts can also include up to three recent visible messages from the focused channel or thread, capped at 500 characters each. Browser permissions apply to every site in that app.
+
+Context is collected on demand for OpenCodex translation, proofreading and bilingual output. Twixt keeps the excerpts out of History and its logs. If the field or conversation cannot be identified, the action can still run with the draft alone.
 
 ## Everyday use
 

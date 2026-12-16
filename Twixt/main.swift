@@ -48,10 +48,10 @@ let session: URLSession = {
 /// Each text's translation with the language it was found in. DeepL first; when it can't answer (no key,
 /// every key used up or rejected, no network, the service down), Apple's translation on this Mac, if it has
 /// both languages. When neither can, DeepL's reason is the one shown.
-func translations(_ texts: [String], to target: String) async throws -> [Reply.Translation] {
+func translations(_ texts: [String], to target: String, context: SmartContext? = nil) async throws -> [Reply.Translation] {
     #if !FIXTURE
     if UserDefaults.standard.bool(forKey: OpenCodex.preference) {
-        return try await OpenCodex.translations(texts, to: target)
+        return try await OpenCodex.translations(texts, to: target, context: context)
     }
     #endif
     do { return try await deepL(texts, to: target) }
@@ -242,14 +242,23 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
             let r = bubble.frame
             return CGRect(x: r.minX, y: main.frame.maxY - r.maxY, width: r.width, height: r.height)
         }
-        if [.leftOption, .leftCommand].contains(DraftTrigger.chosen) {
-            UserDefaults.standard.set(DraftTrigger.leftControl.rawValue, forKey: DraftTrigger.saved)
-        }
         selection.start()
         shortcut.onPress = { [weak self] in self?.screenshot() }
         shortcut.enable(true)
-        GlobalShortcut.draft.onPress = { [weak self] in self?.writer.shortcutPressed() }
-        GlobalShortcut.draft.enable(DraftTrigger.chosen == .custom)
+        // Older installations could use either of the new defaults for translation.
+        let defaults = UserDefaults.standard
+        for (key, trigger) in [("ProofreadTrigger", DraftTrigger.leftCommand), ("BilingualTrigger", .leftOption)] {
+            if defaults.object(forKey: key) == nil, DraftTrigger.chosen == trigger {
+                let used = DraftTranslator.Action.allCases.map(\.trigger)
+                if let free = DraftTrigger.allCases.first(where: { $0 != .custom && !used.contains($0) }) {
+                    defaults.set(free.rawValue, forKey: key)
+                }
+            }
+        }
+        for action in DraftTranslator.Action.allCases {
+            action.shortcut.onPress = { [weak self] in self?.writer.shortcutPressed(action) }
+            action.shortcut.enable(action.trigger == .custom)
+        }
         grabber.prepare()
         statusMenu = StatusMenu(keys: keys, history: history, shortcut: shortcut, writer: writer,
                                 screenshot: { [weak self] in self?.screenshot() },
@@ -430,7 +439,8 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
         bubble.waiting(L("Translating"))
         task = Task {
             do {
-                let reply = try await translations([text], to: target)[0]
+                let context = UserDefaults.standard.bool(forKey: OpenCodex.preference) ? SmartContext.read(text, pid: owner) : nil
+                let reply = try await translations([text], to: target, context: context)[0]
                 guard generation == id, !Task.isCancelled else { return }
                 bubble.marker.ready()
                 showTranslation(of: text, as: reply, target: target)
