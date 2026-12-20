@@ -17,6 +17,7 @@ struct ShortcutField: View {
     @State private var monitor: Any?
     @State private var taps = DoubleTap()
 
+    private static let recordingStarted = Notification.Name("TwixtShortcutRecording")
     private var shown: String { tap?.wrappedValue.label ?? settings.combo.label }
 
     private static func symbols(_ flags: NSEvent.ModifierFlags) -> String {
@@ -46,6 +47,9 @@ struct ShortcutField: View {
                 Text(message).font(.caption).foregroundStyle(.red)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: Self.recordingStarted)) { event in
+            if recording, event.object as? GlobalShortcut !== settings { stop(cancelled: true) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
             if recording { stop(cancelled: true) }
         }
@@ -58,6 +62,7 @@ struct ShortcutField: View {
         held = ""
         taps.reset()
         recording = true
+        NotificationCenter.default.post(name: Self.recordingStarted, object: settings)
         settings.recording(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
             MainActor.assumeIsolated { handle(event) }
@@ -69,6 +74,10 @@ struct ShortcutField: View {
         if event.type == .flagsChanged {
             held = Self.symbols(mods)
             if let tap, let key = taps.take(event), let picked = DraftTrigger(tapping: Int(key)) {
+                if DraftTranslator.Action.allCases.contains(where: { $0.shortcut !== settings && $0.trigger == picked }) {
+                    hint = L("Another draft action uses this shortcut")
+                    return event
+                }
                 tap.wrappedValue = picked
                 stop(cancelled: true)
             }
@@ -290,6 +299,7 @@ enum UsageDays {
         return item
     }
     tabs.addTabViewItem(pane(L("General"), "gearshape", GeneralSettings(languages: languages, shortcut: shortcut)))
+    tabs.addTabViewItem(pane("Smart Context", "text.bubble", ContextSettings()))
     tabs.addTabViewItem(pane("ChatGPT", "sparkles", ChatGPTSettings(link: .shared)))
     tabs.addTabViewItem(pane("DeepL", "key", KeySettings(ring: keys)))
     let window = NSWindow(contentViewController: tabs)
@@ -331,10 +341,13 @@ private final class SettingsTabs: NSTabViewController {
 private struct GeneralSettings: View {
     @ObservedObject var languages: Languages
     @ObservedObject var shortcut: GlobalShortcut
+    @AppStorage(OpenCodex.preference) private var useOpenCodex = false
     @AppStorage(HistoryStore.keepDaysKey) private var keepDays = 30
     @AppStorage("TranslateOnRelease") private var translateOnRelease = false
     @AppStorage(ShotPreview.enabledKey) private var showPreview = true
     @AppStorage(SelectionWatcher.enabledKey) private var selectionButton = true
+    @AppStorage("ProofreadTrigger") private var proofreadTrigger = DraftTrigger.leftCommand
+    @AppStorage("BilingualTrigger") private var bilingualTrigger = DraftTrigger.leftOption
     @AppStorage(DraftTrigger.saved) private var draftTrigger = DraftTrigger.leftControl
     @State private var interface = InterfaceLanguage.chosen
     @State private var openAtLogin = LoginItem.on
@@ -354,7 +367,15 @@ private struct GeneralSettings: View {
                     .accessibilityLabel("Show translate button on selected text")
             }
             Section("Drafts") {
-                LabeledContent("Shortcut") {
+                LabeledContent("Proofread") {
+                    ShortcutField(settings: .proofread, name: "Proofreading Shortcut", tap: $proofreadTrigger)
+                }
+                .onChange(of: proofreadTrigger) { GlobalShortcut.proofread.enable(proofreadTrigger == .custom) }
+                LabeledContent("Mandarin and English") {
+                    ShortcutField(settings: .bilingual, name: "Bilingual Shortcut", tap: $bilingualTrigger)
+                }
+                .onChange(of: bilingualTrigger) { GlobalShortcut.bilingual.enable(bilingualTrigger == .custom) }
+                LabeledContent("Translate") {
                     ShortcutField(settings: GlobalShortcut.draft, name: L("Draft Translation Shortcut"), tap: $draftTrigger)
                 }
                 .onChange(of: draftTrigger) { GlobalShortcut.draft.enable(draftTrigger == .custom) }
@@ -365,7 +386,10 @@ private struct GeneralSettings: View {
                 LanguagePicker(title: L("Their language"), selection: languages.alternate,
                                codes: languageList.filter { Language.family($0) != Language.family(languages.preferred) },
                                choose: languages.setAlternate)
-                BackupTranslationRow(mine: languages.preferred, other: languages.alternate)
+                Toggle("Use OpenCodex (GPT-6.2 Sol · Medium)", isOn: $useOpenCodex)
+                if !useOpenCodex {
+                    BackupTranslationRow(mine: languages.preferred, other: languages.alternate)
+                }
                 ReadingVoiceRow(language: languages.alternate)
             }
             Section("History") {
