@@ -1,5 +1,14 @@
 # Twixt changes
 
+## 1.7.3 (2026-12-21)
+
+- Screenshots, draft translation and the selection button work again when macOS leaves secure input on after
+  the Mac is unlocked. The lock screen turns it on for its password and sometimes keeps it, through locking and
+  unlocking again, until the next log out. Twixt then answered every screenshot with "Leave the password field
+  first", every draft with "Secure input is on", and showed no selection button. Secure input that the lock
+  screen holds while the screen is unlocked is now set aside. Secure input that another app turns on still stops
+  all three, and a password field is still never read.
+
 ## 1.7.2 (2026-12-14)
 
 - Settings → ChatGPT has Reasoning under Speed, with the reasoning efforts the chosen model offers that a

@@ -490,7 +490,7 @@ func translateLines(_ texts: [String], to target: String) async throws -> [Reply
         if picker.isVisible { return }
         preview.hide(animated: false)
         let point = NSEvent.mouseLocation
-        if IsSecureEventInputEnabled() { return notice(L("Leave the password field first"), at: point) }
+        if SecureInput.on { return notice(L("Leave the password field first"), at: point) }
         guard ScreenAccess.ready(else: { notice(L("Allow Twixt to record the screen in System Settings"), at: point) }) else { return }
         let front = NSWorkspace.shared.frontmostApplication
         let screen = NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]

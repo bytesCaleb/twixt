@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import IOKit
 
 #if FIXTURE
 /// What the checks' copy of the app did with selections, for reading after a failed check.
@@ -24,6 +25,33 @@ struct FoundSelection {
     var opaque = false
 }
 
+/// Secure input, which macOS turns on while a password is typed. Twixt reads and captures nothing while it is on,
+/// unless it is the lock screen's, left on after the Mac was unlocked: loginwindow sometimes keeps it for hours,
+/// through locking and unlocking again, until the next log out. It then stands for no password field, and every app
+/// that watches the keyboard stops working. Password fields themselves are still told apart one by one (AX.secure).
+enum SecureInput {
+    static var on: Bool { IsSecureEventInputEnabled() && !leftOnByLockScreen() }
+
+    private static let loginwindow = "/System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow"
+
+    /// Whether loginwindow holds secure input in this user's session while the screen is unlocked. The session is
+    /// read from the I/O Registry, where macOS publishes it as `ioreg -l | grep IOConsoleUsers` shows.
+    private static func leftOnByLockScreen() -> Bool {
+        let root = IORegistryGetRootEntry(kIOMainPortDefault)
+        defer { IOObjectRelease(root) }
+        guard let users = IORegistryEntryCreateCFProperty(root, "IOConsoleUsers" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? [[String: Any]],
+              let session = users.first(where: {
+                  ($0["kCGSSessionOnConsoleKey"] as? Bool) == true && ($0["kCGSSessionUserIDKey"] as? NSNumber)?.uint32Value == getuid()
+              }),
+              (session["CGSSessionScreenIsLocked"] as? Bool) != true,
+              let pid = (session["kCGSSessionSecureInputPID"] as? NSNumber)?.int32Value else { return false }
+        var path = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return false }
+        return path.withUnsafeBufferPointer { String(cString: $0.baseAddress!) } == loginwindow
+    }
+}
+
 /// The front app's focused window, to tell whether the person is still where the selection was made.
 struct WindowContext {
     let app: NSRunningApplication
@@ -33,7 +61,7 @@ struct WindowContext {
 
     static func current() -> WindowContext? {
         guard let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid(),
-              !IsSecureEventInputEnabled() else { return nil }
+              !SecureInput.on else { return nil }
         let owner = AXUIElementCreateApplication(app.processIdentifier)
         // A busy app must not hold up the mouse: its answers are awaited a quarter of a second at most.
         AXUIElementSetMessagingTimeout(owner, 0.25)

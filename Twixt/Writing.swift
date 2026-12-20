@@ -120,7 +120,7 @@ enum Field {
         default: return false
         }
     }
-    static func protected(_ element: AXUIElement?) -> Bool { IsSecureEventInputEnabled() || AX.secure(element) }
+    static func protected(_ element: AXUIElement?) -> Bool { SecureInput.on || AX.secure(element) }
 
     /// The element with the keyboard focus. Most apps say so system-wide. Some Chromium-based apps, the ChatGPT
     /// and Codex app among them, don't: they answer only for themselves, and only once their tree has been read.
